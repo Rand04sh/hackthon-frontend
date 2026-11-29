@@ -1,5 +1,6 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@400;500;600;700&display=swap');
+
 @import "tailwindcss";
 @import "./styles/variables.css";
 
@@ -24,8 +25,9 @@
   --color-error: #B42318;
   --color-warning: #D97706;
 
-  /* Font */
-  --font-cairo: "Cairo", sans-serif;
+  /* Typography */
+  --font-heading: var(--font-head);
+  --font-sans: var(--font-body);
 }
 
 @layer base {
@@ -35,12 +37,27 @@
   }
 
   body {
-    font-family: var(--font-cairo);
+    font-family: var(--font-body);
     background-color: var(--color-background);
     color: var(--color-text);
-    line-height: 1.7;
+    font-size: 16px;
+    line-height: 1.75;
     min-width: 320px;
     min-height: 100vh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-head);
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-body);
   }
 
   button {
@@ -52,7 +69,7 @@
   }
 
   ::selection {
-    background-color: var(--color-primary);
-    color: white;
+    background-color: var(--color-secondary);
+    color: var(--color-text);
   }
 }

@@ -1,54 +1,57 @@
 
 :root {
-  /* Brand Colors */
-  --color-primary: #641020;
-  --color-primary-hover: #4D0C18;
-  --color-secondary: #C99B50;
-  --color-secondary-hover: #B4873E;
-
-  /* Background Colors */
-  --color-background: #F4EDE2;
-  --color-surface: #FFFFFF;
-  --color-border: #E5D9C9;
-
-  /* Text Colors */
-  --color-text: #291E18;
-  --color-text-muted: #786B61;
-  --color-text-light: #FFFFFF;
-
-  /* Status Colors */
-  --color-success: #287A50;
-  --color-error: #B42318;
-  --color-warning: #D97706;
-
-  /* Typography */
-  --font-primary: 'Cairo', sans-serif;
-
-  /* Border Radius */
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
-  --radius-xl: 28px;
-  --radius-full: 9999px;
-
-  /* Spacing */
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 32px;
-  --spacing-2xl: 48px;
-
-  /* Shadows */
-  --shadow-sm: 0 2px 8px rgba(41, 30, 24, 0.06);
-  --shadow-md: 0 8px 24px rgba(41, 30, 24, 0.10);
-  --shadow-lg: 0 16px 40px rgba(41, 30, 24, 0.15);
-
-  /* Layout */
-  --container-width: 1280px;
-  --navbar-height: 80px;
-
-  /* Animation */
-  --transition-fast: 150ms ease;
-  --transition-normal: 250ms ease;
-}
+    /* Brand Colors */
+    --color-primary: #641020;
+    --color-primary-hover: #4D0C18;
+    --color-secondary: #C99B50;
+    --color-secondary-hover: #B4873E;
+  
+    /* Background Colors */
+    --color-background: #F4EDE2;
+    --color-surface: #FFFFFF;
+    --color-border: #E5D9C9;
+  
+    /* Text Colors */
+    --color-text: #291E18;
+    --color-text-muted: #786B61;
+    --color-text-light: #FFFFFF;
+  
+    /* Status Colors */
+    --color-success: #287A50;
+    --color-error: #B42318;
+    --color-warning: #D97706;
+  
+    /* Typography */
+    --font-head: 'Reem Kufi', sans-serif;
+    --font-body: 'IBM Plex Sans Arabic', sans-serif;
+    --font-primary: var(--font-body);
+  
+    /* Border Radius */
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 20px;
+    --radius-xl: 28px;
+    --radius-full: 9999px;
+  
+    /* Spacing */
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+    --spacing-xl: 32px;
+    --spacing-2xl: 48px;
+  
+    /* Shadows */
+    --shadow-sm: 0 2px 8px rgba(41, 30, 24, 0.06);
+    --shadow-md: 0 8px 24px rgba(41, 30, 24, 0.10);
+    --shadow-lg: 0 16px 40px rgba(41, 30, 24, 0.15);
+  
+    /* Layout */
+    --container-width: 1280px;
+    --navbar-height: 80px;
+  
+    /* Animation */
+    --transition-fast: 150ms ease;
+    --transition-normal: 250ms ease;
+  }
+  
