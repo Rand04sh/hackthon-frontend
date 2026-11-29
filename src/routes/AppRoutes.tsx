@@ -1,6 +1,7 @@
 
-import { Routes, Route, Link } from 'react-router-dom'
+import { Routes, Route, Link } from 'react-router-dom';
 import SearchPage from '../pages/Search/SearchPage';
+import AdminDashboard from '../pages/Admin/AdminDashboard';
 
 function Placeholder({ title }: { title: string }) {
   return (
@@ -16,7 +17,7 @@ function Placeholder({ title }: { title: string }) {
         العودة للرئيسية
       </Link>
     </main>
-  )
+  );
 }
 
 export default function AppRoutes() {
@@ -24,7 +25,7 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/" element={<Placeholder title="شفاف - الرئيسية" />} />
 
-     <Route path="/search" element={<SearchPage />} />
+      <Route path="/search" element={<SearchPage />} />
 
       <Route path="/properties/:id" element={<Placeholder title="تفاصيل العقار" />} />
 
@@ -36,9 +37,9 @@ export default function AppRoutes() {
 
       <Route path="/register" element={<Placeholder title="إنشاء حساب" />} />
 
-      <Route path="/admin" element={<Placeholder title="لوحة الإدارة" />} />
+      <Route path="/admin" element={<AdminDashboard />} />
 
       <Route path="*" element={<Placeholder title="الصفحة غير موجودة" />} />
     </Routes>
-  )
+  );
 }
