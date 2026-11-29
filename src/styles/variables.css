@@ -13,7 +13,7 @@
 
   /* Text Colors */
   --color-text: #291E18;
-  --color-text-muted: #5C5046;
+  --color-text-muted: #786B61;
   --color-text-light: #FFFFFF;
 
   /* Status Colors */
@@ -22,7 +22,9 @@
   --color-warning: #D97706;
 
   /* Typography */
-  --font-primary: 'Cairo', sans-serif;
+  --font-head: 'Reem Kufi', sans-serif;
+  --font-body: 'IBM Plex Sans Arabic', sans-serif;
+  --font-primary: var(--font-body);
 
   /* Border Radius */
   --radius-sm: 6px;

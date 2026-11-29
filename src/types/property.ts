@@ -1,7 +1,60 @@
-export type PropertyKind = 'شقة' | 'بيت عربي' | 'مكتب' | 'أرض';
-export type Property = {
-  id: string; title: string; neighborhood: 'الزقزقانية' | 'الدعتور';
-  kind: PropertyKind; price: string; purpose: 'إيجار' | 'بيع';
-  bedrooms: number; area: number; image: string; imageAlt: string;
-  note: string; featured?: boolean;
-};
+export type PropertyType = 'student' | 'family';
+
+export type ListingType = 'rent' | 'sale';
+
+export type PropertyStatus =
+  | 'active'
+  | 'pending'
+  | 'expired'
+  | 'unavailable';
+
+export type Currency = 'SYP';
+
+export interface PropertyFeatures {
+  solarPower: boolean;
+  waterWell: boolean;
+  furnished: boolean;
+  elevator: boolean;
+  nearUniversity: boolean;
+  nearTransportation: boolean;
+  internet: boolean;
+}
+
+export interface PropertyOwner {
+  id: string;
+  name: string;
+  phone: string;
+}
+
+export interface Property {
+  id: string;
+  title: string;
+  description: string;
+
+  propertyType: PropertyType;
+  listingType: ListingType;
+
+  city: string;
+  neighborhood: string;
+  address: string;
+
+  price: number;
+  currency: Currency;
+
+  area: number;
+  bedrooms: number;
+  bathrooms: number;
+  floor: number;
+
+  images: string[];
+
+  features: PropertyFeatures;
+  owner: PropertyOwner;
+
+  status: PropertyStatus;
+  isVerified: boolean;
+
+  createdAt: string;
+  updatedAt: string;
+  lastConfirmedAt: string | null;
+}
