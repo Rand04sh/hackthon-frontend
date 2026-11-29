@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import HomePage from '../pages/Home/HomePage';
 export default function App() {
-  return <Routes><Route path="/" element={<HomePage />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes>;
+  return <Routes><Route path="/" element={<HomePage />} /><Route path="/search" element={<p>صفحة البحث قيد العمل</p>} /><Route path="*" element={<Navigate to="/" replace />} /></Routes>;
 }

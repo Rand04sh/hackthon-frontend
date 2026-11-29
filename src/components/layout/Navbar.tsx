@@ -5,7 +5,7 @@ const links = [{label:'الرئيسية',href:'#home'},{label:'استكشف ال
 export default function Navbar() {
   const [solid,setSolid] = useState(false), [hidden,setHidden] = useState(false), [open,setOpen] = useState(false);
   useEffect(() => { let previous=window.scrollY; const onScroll=()=>{const y=window.scrollY;setSolid(y>36);setHidden(y>previous && y>150);previous=y;};window.addEventListener('scroll',onScroll,{passive:true});return()=>window.removeEventListener('scroll',onScroll);},[]);
-  return <header className={`navbar ${solid?'is-solid':''} ${hidden?'is-hidden':''}`}><div className="nav-inner">
+  return <header className={`navbar ${solid?'is-solid':''} ${hidden&&!open?'is-hidden':''}`}><div className="nav-inner">
     <Link to="/" className="brand" aria-label="شفاف - الرئيسية"><span className="brand-mark">ش</span><span>شفاف</span></Link>
     <nav className={open?'nav-links is-open':'nav-links'}>{links.map(l=><a key={l.href} href={l.href} onClick={()=>setOpen(false)}>{l.label}</a>)}</nav>
     <a className="nav-add" href="#owners">أضف عقارك <span>↙</span></a>

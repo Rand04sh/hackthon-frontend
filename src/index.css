@@ -1,0 +1,57 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+@import "./styles/variables.css";
+
+@theme inline {
+  /* Brand Colors */
+  --color-primary: #641020;
+  --color-primary-hover: #4D0C18;
+  --color-secondary: #C99B50;
+  --color-secondary-hover: #B4873E;
+
+  /* Background Colors */
+  --color-background: #F4EDE2;
+  --color-surface: #FFFFFF;
+  --color-border: #E5D9C9;
+
+  /* Text Colors */
+  --color-text: #291E18;
+  --color-muted: var(--color-text-muted);
+
+  /* Status Colors */
+  --color-success: #287A50;
+  --color-error: #B42318;
+  --color-warning: #D97706;
+
+  /* Font */
+  --font-cairo: "Cairo", sans-serif;
+}
+
+@layer base {
+  html {
+    direction: rtl;
+  }
+
+  body {
+    font-family: var(--font-cairo);
+    background-color: var(--color-background);
+    color: var(--color-text);
+    line-height: 1.7;
+    min-width: 320px;
+    min-height: 100vh;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background-color: var(--color-primary);
+    color: white;
+  }
+}
