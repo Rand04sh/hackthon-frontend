@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import ThemeToggle from '../../components/common/ThemeToggle';
+import { useTheme } from '../../app/theme';
 import './auth.css';
 
 type AuthShellProps = {
@@ -9,14 +11,19 @@ type AuthShellProps = {
 };
 
 export default function AuthShell({ children, asideTitle, asideText }: AuthShellProps) {
+  const { theme } = useTheme();
+
   return (
     <main className="auth-page">
       <section className="auth-form-panel">
         <header className="auth-header">
           <Link to="/" className="auth-brand" aria-label="شفاف - الرئيسية">
-            <img src="/brand/shafaf-light-transparent.png" alt="" />
+            <img src={theme === 'dark' ? '/brand/shafaf-dark-transparent.png' : '/brand/shafaf-light-transparent.png'} alt="" />
           </Link>
-          <Link to="/" className="auth-home-link">العودة للرئيسية</Link>
+          <div className="auth-header-actions">
+            <ThemeToggle />
+            <Link to="/" className="auth-home-link">العودة للرئيسية</Link>
+          </div>
         </header>
         <div className="auth-content">{children}</div>
       </section>

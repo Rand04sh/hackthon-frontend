@@ -1,9 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Home, Search } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthShell from './AuthShell';
 
 export default function SignUpPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [notice, setNotice] = useState('');
+  const [accountType, setAccountType] = useState<'seeker' | 'owner'>(() =>
+    searchParams.get('role') === 'owner' ? 'owner' : 'seeker',
+  );
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -13,17 +19,57 @@ export default function SignUpPage() {
       return;
     }
 
-    setNotice('إنشاء الحساب غير متاح حالياً؛ سيتم تفعيله بعد ربط الخدمة.');
+    if (accountType === 'owner') {
+      navigate('/add-property');
+      return;
+    }
+
+    setNotice('إنشاء الحساب غير متاح حالياً قبل ربط الخدمة.');
   }
 
   return (
     <AuthShell
-      asideTitle="خطوتك الأولى لبيت جديد."
-      asideText="أنشئ حسابك واحفظ العقارات التي تشبه المكان الذي تبحث عنه."
+      asideTitle={accountType === 'owner' ? 'خلّي عقارك يلاقي صاحبه.' : 'خطوتك الأولى لبيت جديد.'}
+      asideText={accountType === 'owner'
+        ? 'أنشئ حساب مالك عقار لتكون جاهزاً لإضافة بيتك ومشاركة تفاصيله.'
+        : 'أنشئ حساباً واحفظ العقارات التي تشبه المكان الذي تبحث عنه.'}
     >
       <span className="auth-eyebrow">مكانك يبدأ من هون</span>
       <h1>إنشاء حساب</h1>
-      <p className="auth-description">أنشئ حسابك مجاناً وابدأ باستكشاف العقارات.</p>
+      <p className="auth-description">اختر نوع حسابك لتبدأ بالطريقة المناسبة لك.</p>
+      <fieldset className="auth-role-picker">
+        <legend>كيف ستستخدم شفاف؟</legend>
+        <label className={`auth-role-option ${accountType === 'seeker' ? 'is-selected' : ''}`}>
+          <input
+            type="radio"
+            name="accountType"
+            value="seeker"
+            checked={accountType === 'seeker'}
+            onChange={() => setAccountType('seeker')}
+            required
+          />
+          <span className="auth-role-icon"><Search size={18} aria-hidden="true" /></span>
+          <span className="auth-role-copy">
+            <strong>أبحث عن منزل</strong>
+            <small>للإيجار أو الشراء</small>
+          </span>
+        </label>
+        <label className={`auth-role-option ${accountType === 'owner' ? 'is-selected' : ''}`}>
+          <input
+            type="radio"
+            name="accountType"
+            value="owner"
+            checked={accountType === 'owner'}
+            onChange={() => setAccountType('owner')}
+            required
+          />
+          <span className="auth-role-icon"><Home size={18} aria-hidden="true" /></span>
+          <span className="auth-role-copy">
+            <strong>أضيف عقاري</strong>
+            <small>أنا مالك عقار</small>
+          </span>
+        </label>
+      </fieldset>
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="auth-field">
           <label htmlFor="signup-name">الاسم الكامل</label>
