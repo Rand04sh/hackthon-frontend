@@ -1,42 +1,20 @@
 
-function App() {
+import { Navigate, Route, Routes } from 'react-router-dom';
+import HomePage from './pages/Home/HomePage';
+import LoginPage from './pages/Auth/LoginPage';
+import SignUpPage from './pages/Auth/SignUpPage';
+
+export default function App() {
   return (
-    <main className="min-h-screen bg-background flex flex-col items-center justify-center gap-6 p-6">
-
-      <h1 className="text-5xl font-bold text-primary">
-        شفاف
-      </h1>
-
-      <p className="text-lg text-muted">
-        عقارات موثوقة وأسعار واضحة
-      </p>
-
-      <div className="flex flex-wrap justify-center gap-4">
-        <button className="bg-primary text-white px-8 py-3 rounded-xl hover:bg-primary-hover transition-colors">
-          تصفح العقارات
-        </button>
-
-        <button className="bg-secondary text-text px-8 py-3 rounded-xl hover:bg-secondary-hover transition-colors">
-          أضف عقارك
-        </button>
-      </div>
-
-      <div className="bg-surface border border-border rounded-2xl p-6 shadow-md w-full max-w-sm">
-        <h2 className="text-xl font-bold text-primary">
-          شقة للإيجار
-        </h2>
-
-        <p className="text-muted mt-2">
-          حي الدعتور - اللاذقية
-        </p>
-
-        <p className="text-success font-bold mt-3">
-          العقار متاح
-        </p>
-      </div>
-
-    </main>
-  )
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignUpPage />} />
+      <Route
+        path="/search"
+        element={<p>صفحة البحث قيد العمل</p>}
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 }
-
-export default App
