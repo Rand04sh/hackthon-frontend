@@ -1,20 +1,56 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import InnerPageHeader from '../../components/layout/InnerPageHeader';
 import ReviewSection from '../../components/property/ReviewSection';
 import LocationPicker from '../AddProperty/LocationPicker';
 import { latakiaCenter } from '../../types/property';
 import OwnershipDocuments from '../../components/property/OwnershipDocuments';
-import { createPropertyReport, getAllProperties, getSession } from '../../services/propertyStore';
+import {
+  createPropertyReport,
+  getProperty,
+  getSession,
+  isSeekerCapable,
+} from '../../services/propertyStore';
+import type { Property } from '../../types/property';
 
 export default function PropertyDetailsPage() {
   const { id } = useParams();
-  const property = getAllProperties().find((item) => item.id === id);
   const session = getSession();
+  const [property, setProperty] = useState<Property | null>(null);
+  const [loading, setLoading] = useState(() => Boolean(id));
+  const [notFound, setNotFound] = useState(() => !id);
   const [reportNotice, setReportNotice] = useState('');
   const [showReportForm, setShowReportForm] = useState(false);
 
-  if (!property || (property.status !== 'active' && property.owner.id !== session?.email && session?.role !== 'admin')) {
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    getProperty(id)
+      .then((result) => {
+        if (active) setProperty(result);
+      })
+      .catch(() => {
+        if (active) setNotFound(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-background px-4 py-8">
+        <div className="mx-auto max-w-5xl"><InnerPageHeader />
+          <p className="py-16 text-center text-muted">جارٍ تحميل الإعلان…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!property || notFound || (property.status !== 'active' && property.owner.id !== session?.id && session?.role !== 'admin')) {
     return (
       <main className="min-h-screen bg-background px-4 py-8">
         <div className="mx-auto max-w-5xl"><InnerPageHeader />
@@ -38,10 +74,11 @@ export default function PropertyDetailsPage() {
     ? 'https://www.openstreetmap.org/?mlat=' + location[0] + '&mlon=' + location[1] + '#map=17/' + location.join('/')
     : 'https://www.openstreetmap.org/#map=13/' + latakiaCenter.join('/');
 
-  function submitReport(event: FormEvent<HTMLFormElement>) {
+  async function submitReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    if (!createPropertyReport(property!, String(formData.get('reason') ?? ''))) {
+    const sent = await createPropertyReport(property!.id, String(formData.get('reason') ?? ''));
+    if (!sent) {
       setReportNotice('تعذر إرسال البلاغ. تأكد من تسجيل الدخول كمستخدم باحث.');
       return;
     }
@@ -106,7 +143,7 @@ export default function PropertyDetailsPage() {
           </a>
         </section>
 
-        {(session?.role === 'admin' || (session?.role === 'owner' && property.owner.id === session.email)) && (
+        {(session?.role === 'admin' || (session?.role === 'owner' && property.owner.id === session.id)) && (
           <OwnershipDocuments key={property.id} propertyId={property.id} canUpload={session.role === 'owner'} />
         )}
 
@@ -115,7 +152,7 @@ export default function PropertyDetailsPage() {
           <ReviewSection targetType="owner" targetId={property.owner.id} title={`تقييم صاحب الإعلان · ${property.owner.name}`} />
         </div>
 
-        {session?.role === 'seeker' && (
+        {isSeekerCapable(session) && (
           <section className="mt-5 rounded-2xl border border-border bg-surface p-5">
             {showReportForm ? (
               <form onSubmit={submitReport} className="space-y-3">

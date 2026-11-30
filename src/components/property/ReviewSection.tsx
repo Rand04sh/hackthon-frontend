@@ -1,7 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
-import { getReviews, getSession, saveReview, type PropertyReview } from '../../services/propertyStore';
+import {
+  getReviews,
+  getSession,
+  isSeekerCapable,
+  saveReview,
+  type PropertyReview,
+} from '../../services/propertyStore';
 
 interface ReviewSectionProps {
   targetType: PropertyReview['targetType'];
@@ -11,22 +17,65 @@ interface ReviewSectionProps {
 
 export default function ReviewSection({ targetType, targetId, title }: ReviewSectionProps) {
   const session = getSession();
-  const [reviews, setReviews] = useState(() => getReviews(targetType, targetId));
+  const [reviews, setReviews] = useState<PropertyReview[]>([]);
+  const [avgRating, setAvgRating] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
   const ownReview = reviews.find((review) => review.authorEmail === session?.email);
   const [rating, setRating] = useState(ownReview?.rating ?? 5);
   const [comment, setComment] = useState(ownReview?.comment ?? '');
   const [notice, setNotice] = useState('');
-  const average = reviews.length
+  const [saving, setSaving] = useState(false);
+  const average = avgRating ?? (reviews.length
     ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
-    : 0;
+    : 0);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    let active = true;
+    getReviews(targetType, targetId)
+      .then((result) => {
+        if (!active) return;
+        setReviews(result.reviews);
+        setAvgRating(result.avgRating);
+        const own = result.reviews.find((review) => review.authorEmail === session?.email);
+        if (own) {
+          setRating(own.rating);
+          setComment(own.comment);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setReviews([]);
+          setAvgRating(null);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetType, targetId]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!saveReview(targetType, targetId, rating, comment)) {
-      setNotice('تعذر حفظ التعليق. تأكد من تسجيل الدخول كمستخدم باحث.');
+    if (saving) return;
+    if (comment.trim().length < 5) {
+      setNotice('التعليق لازم يكون 5 أحرف على الأقل.');
       return;
     }
-    setReviews(getReviews(targetType, targetId));
+    setSaving(true);
+    const saved = await saveReview(targetType, targetId, rating, comment);
+    setSaving(false);
+    if (!saved) {
+      setNotice('تعذر حفظ التعليق. تأكد من تسجيل الدخول وبيانات التقييم.');
+      return;
+    }
+    const result = await getReviews(targetType, targetId).catch(() => null);
+    if (result) {
+      setReviews(result.reviews);
+      setAvgRating(result.avgRating);
+    }
     setNotice('تم نشر تقييمك وتعليقك.');
   }
 
@@ -36,17 +85,19 @@ export default function ReviewSection({ targetType, targetId, title }: ReviewSec
         <div>
           <h2 className="text-xl font-extrabold text-text">{title}</h2>
           <p className="mt-1 text-sm text-muted">
-            {reviews.length ? `${average.toFixed(1)} من 5 · ${reviews.length} تقييم` : 'لا توجد تقييمات بعد'}
+            {loading
+              ? 'جارٍ تحميل التقييمات…'
+              : reviews.length ? `${average.toFixed(1)} من 5 · ${reviews.length} تقييم` : 'لا توجد تقييمات بعد'}
           </p>
         </div>
-        {reviews.length > 0 && (
+        {!loading && reviews.length > 0 && (
           <span className="inline-flex items-center gap-1 font-bold text-amber-500" aria-label={`متوسط التقييم ${average.toFixed(1)} من 5`}>
             <Star size={18} fill="currentColor" /> {average.toFixed(1)}
           </span>
         )}
       </div>
 
-      {session?.role === 'seeker' ? (
+      {isSeekerCapable(session) ? (
         <form onSubmit={handleSubmit} className="space-y-3">
           <fieldset>
             <legend className="mb-2 text-sm font-bold text-text">تقييمك</legend>
@@ -78,8 +129,8 @@ export default function ReviewSection({ targetType, targetId, title }: ReviewSec
               className="w-full rounded-xl border border-border bg-background p-3 text-text outline-none focus:border-primary"
             />
           </label>
-          <button type="submit" className="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-hover">
-            {ownReview ? 'تحديث تعليقي' : 'نشر التعليق'}
+          <button type="submit" disabled={saving} className="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-hover disabled:opacity-60">
+            {saving ? 'جارٍ النشر…' : ownReview ? 'تحديث تعليقي' : 'نشر التعليق'}
           </button>
           {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
         </form>
@@ -91,7 +142,9 @@ export default function ReviewSection({ targetType, targetId, title }: ReviewSec
         </p>
       )}
 
-      {reviews.length > 0 ? (
+      {loading ? (
+        <p className="text-sm text-muted">جارٍ تحميل التقييمات…</p>
+      ) : reviews.length > 0 ? (
         <ul className="space-y-3">
           {reviews.map((review) => (
             <li key={review.id} className="rounded-xl bg-background p-4">

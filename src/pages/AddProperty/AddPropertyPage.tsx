@@ -4,10 +4,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../../components/common/ThemeToggle';
 import { useTheme } from '../../app/theme';
 import LocationPicker, { type PropertyLocation } from './LocationPicker';
-import { getSession, saveProperty } from '../../services/propertyStore';
-import { removeOwnershipDocument, saveOwnershipDocument } from '../../services/ownershipDocuments';
-import type { Property } from '../../types/property';
-import modernLivingRoom from '../../assets/properties/modern-living-room.jpg';
+import { createProperty, getSession } from '../../services/propertyStore';
+import type { PropertyFeatures } from '../../types/property';
 import './add-property.css';
 
 const photoSlots = [
@@ -63,70 +61,80 @@ export default function AddPropertyPage() {
       setNotice('حدد موقع العقار على الخريطة قبل متابعة الإعلان.');
       return;
     }
+    const session = getSession();
+    if (!session || session.role !== 'owner') {
+      setNotice('إضافة العقارات متاحة لحسابات أصحاب العقارات فقط.');
+      return;
+    }
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const session = getSession();
     const offerTypeValue = String(formData.get('transactionType') ?? 'rent');
     const propertyTypeValue = String(formData.get('propertyType') ?? 'family');
     const amenitiesValues = formData.getAll('amenities').map(String);
-    const id = 'local-' + crypto.randomUUID();
-    const property: Property = {
-      id,
-      title: String(formData.get('title') ?? 'عقار جديد'),
-      description: String(formData.get('description') ?? ''),
-      propertyType: propertyTypeValue === 'student' ? 'student' : 'family',
-      listingType: offerTypeValue === 'sale' ? 'sale' : 'rent',
-      city: 'اللاذقية',
-      neighborhood: String(formData.get('region') ?? 'الدعتور'),
-      address: String(formData.get('address') ?? ''),
-      location,
-      availableFrom: String(formData.get('availableFrom') ?? '') || undefined,
-      price: Number(formData.get('price') ?? 0),
-      currency: String(formData.get('currency')) === 'USD' ? 'USD' : 'SYP',
-      area: Number(formData.get('area') ?? 0),
-      bedrooms: Number(formData.get('bedrooms') ?? 0),
-      bathrooms: Number(formData.get('bathrooms') ?? 0),
-      floor: Number(String(formData.get('floor') ?? '0').replace(/\D/g, '') || 0),
-      images: [modernLivingRoom],
-      features: {
-        solarPower: amenitiesValues.includes('طاقة شمسية'),
-        waterWell: false,
-        furnished: amenitiesValues.includes('مفروش'),
-        elevator: amenitiesValues.includes('مصعد'),
-        nearUniversity: amenitiesValues.includes('قريب من الجامعة'),
-        nearTransportation: false,
-        transportProvided: amenitiesValues.includes('مواصلات مؤمّنة'),
-        internet: false,
-      },
-      owner: {
-        id: session?.email ?? 'local-owner',
-        name: session?.name ?? 'مالك عقار',
-        phone: String(formData.get('phone') ?? ''),
-      },
-      status: 'pending',
-      isVerified: false,
-      createdAt: new Date().toISOString().slice(0, 10),
-      updatedAt: new Date().toISOString().slice(0, 10),
-      lastConfirmedAt: null,
+    const features: PropertyFeatures = {
+      solarPower: amenitiesValues.includes('طاقة شمسية'),
+      waterWell: false,
+      furnished: amenitiesValues.includes('مفروش'),
+      elevator: amenitiesValues.includes('مصعد'),
+      nearUniversity: amenitiesValues.includes('قريب من الجامعة'),
+      nearTransportation: false,
+      transportProvided: amenitiesValues.includes('مواصلات مؤمّنة'),
+      internet: false,
     };
 
+    const payload = new FormData();
+    const append = (key: string, value: unknown) => {
+      if (value !== undefined && value !== null && value !== '') {
+        payload.append(key, String(value));
+      }
+    };
+    append('title', formData.get('title'));
+    append('description', formData.get('description'));
+    append('propertyType', propertyTypeValue === 'student' ? 'student' : 'family');
+    append('listingType', offerTypeValue === 'sale' ? 'sale' : 'rent');
+    append('neighborhood', formData.get('region'));
+    append('address', formData.get('address'));
+    append('availableFrom', formData.get('availableFrom'));
+    append('price', formData.get('price'));
+    append('currency', String(formData.get('currency')) === 'USD' ? 'USD' : 'SYP');
+    append('pricePeriod', formData.get('pricePeriod'));
+    append('bedrooms', formData.get('bedrooms'));
+    append('bathrooms', formData.get('bathrooms'));
+    append('floor', Number(String(formData.get('floor') ?? '0').replace(/\D/g, '') || 0));
+    append('ownerPhone', formData.get('phone'));
+    append('latitude', location[0]);
+    append('longitude', location[1]);
+    for (const [key, value] of Object.entries(features)) {
+      payload.append(key, value ? 'true' : 'false');
+    }
+
+    let hasImages = false;
+    for (let index = 0; index < photoSlots.length; index += 1) {
+      const file = formData.get(`photo-${index + 1}`);
+      if (file instanceof File && file.size > 0) {
+        payload.append('images', file);
+        hasImages = true;
+      }
+    }
+    if (!hasImages) {
+      setNotice('أضف صورة واحدة على الأقل قبل متابعة الإعلان.');
+      return;
+    }
     const ownershipDocument = formData.get('ownershipDocument');
-    let documentSaved = false;
+    if (ownershipDocument instanceof File && ownershipDocument.size > 0) {
+      payload.append('documents', ownershipDocument);
+    }
+
     setSaving(true);
     setNotice('');
     try {
-      if (ownershipDocument instanceof File && ownershipDocument.name) {
-        const saved = await saveOwnershipDocument(id, ownershipDocument);
-        if (!saved) {
-          setNotice('وثيقة الملكية لازم تكون PDF أو JPG أو PNG بحجم ٥ ميغابايت أو أقل.');
-          return;
-        }
-        documentSaved = true;
-      }
-      saveProperty(property);
-    } catch {
-      if (documentSaved) await removeOwnershipDocument(id).catch(() => undefined);
-      setNotice('تعذّر حفظ الإعلان أو وثيقته. جرّب مرة تانية.');
+      await createProperty(payload);
+    } catch (error) {
+      setNotice(
+        error instanceof Error && error.message
+          ? error.message
+          : 'تعذّر حفظ الإعلان. جرّب مرة تانية.',
+      );
       return;
     } finally {
       setSaving(false);
@@ -156,7 +164,7 @@ export default function AddPropertyPage() {
         </header>
 
         <p className="property-demo-note" role="note">
-          تُحفظ تفاصيل الإعلان محلياً للعرض التجريبي فقط. الصور المختارة للمعاينة ولا تُرفع قبل ربط الباك.
+          تُرفع صور الإعلان ووثيقة إثبات الملكية إلى الخادم عند الحفظ.
         </p>
 
         <form className="property-form" onSubmit={handleSubmit}>

@@ -1,12 +1,26 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { getAllProperties } from '../../../services/propertyStore';
+import { getActiveProperties } from '../../../services/propertyStore';
+import type { Property } from '../../../types/property';
 import HomePropertyCard from './HomePropertyCard';
 import './featured-motion.css';
 
 export default function Featured() {
   const track = useRef<HTMLDivElement>(null);
+  const [properties, setProperties] = useState<Property[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    getActiveProperties(12)
+      .then((result) => {
+        if (active) setProperties(result);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const grid = track.current;
@@ -48,9 +62,7 @@ export default function Featured() {
       </div>
       <div className="featured-viewport">
         <div className="featured-track" ref={track}>
-          {getAllProperties()
-            .filter((property) => property.status === 'active')
-            .map((property, index) => (
+          {properties.map((property, index) => (
             <HomePropertyCard key={property.id} property={property} index={index} />
           ))}
         </div>

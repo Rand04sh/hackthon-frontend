@@ -14,9 +14,14 @@ import {
 } from 'lucide-react';
 
 import { Link, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Property } from '../../types/property';
-import { getFavoriteIds, getSession, toggleFavorite } from '../../services/propertyStore';
+import {
+  getSession,
+  isSeekerCapable,
+  loadFavoriteIds,
+  toggleFavorite,
+} from '../../services/propertyStore';
 
 interface PropertyCardProps {
   property: Property;
@@ -28,26 +33,42 @@ export default function PropertyCard({
   onFavoriteChange,
 }: PropertyCardProps) {
   const navigate = useNavigate();
-  const [isFavorite, setIsFavorite] = useState(() => getFavoriteIds().includes(property.id));
+  const [isFavorite, setIsFavorite] = useState(false);
   const [favoriteNotice, setFavoriteNotice] = useState('');
+  const [favoriteBusy, setFavoriteBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    loadFavoriteIds().then((ids) => {
+      if (active) setIsFavorite(ids.has(property.id));
+    });
+    return () => {
+      active = false;
+    };
+  }, [property.id]);
   const formattedPrice = new Intl.NumberFormat('en-US').format(
     property.price
   );
 
-  function handleFavorite() {
+  async function handleFavorite() {
     const session = getSession();
     if (!session) {
       navigate('/signup?role=seeker');
       return;
     }
-    if (session.role !== 'seeker') {
-      setFavoriteNotice('المفضلة متاحة لحساب الباحث.');
+    if (!isSeekerCapable(session) || favoriteBusy) {
+      if (!isSeekerCapable(session)) setFavoriteNotice('المفضلة متاحة لحساب الباحث.');
       return;
     }
-    if (toggleFavorite(property.id)) {
-      const next = !isFavorite;
+    setFavoriteBusy(true);
+    try {
+      const next = await toggleFavorite(property.id);
       setIsFavorite(next);
       onFavoriteChange?.(next);
+    } catch {
+      setFavoriteNotice('تعذر تحديث المفضلة. حاول مرة ثانية.');
+    } finally {
+      setFavoriteBusy(false);
     }
   }
 

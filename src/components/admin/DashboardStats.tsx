@@ -9,19 +9,17 @@ import {
   CircleX,
 } from 'lucide-react';
 
-import type { Property } from '../../types/property';
+import type { AdminStats } from '../../services/propertyStore';
 
 interface DashboardStatsProps {
-  properties: Property[];
+  stats: AdminStats;
 }
 
-export default function DashboardStats({
-  properties,
-}: DashboardStatsProps) {
-  const stats = [
+export default function DashboardStats({ stats }: DashboardStatsProps) {
+  const cards = [
     {
       label: 'إجمالي العقارات',
-      value: properties.length,
+      value: stats.totalProperties,
       icon: Building2,
       color: 'text-primary',
       background: 'bg-primary/10',
@@ -29,9 +27,7 @@ export default function DashboardStats({
     },
     {
       label: 'العقارات المتاحة',
-      value: properties.filter(
-        (property) => property.status === 'active'
-      ).length,
+      value: stats.active,
       icon: CircleCheck,
       color: 'text-success',
       background: 'bg-success/10',
@@ -39,9 +35,7 @@ export default function DashboardStats({
     },
     {
       label: 'الإعلانات الموثقة',
-      value: properties.filter(
-        (property) => property.isVerified
-      ).length,
+      value: stats.verified,
       icon: ShieldCheck,
       color: 'text-secondary',
       background: 'bg-secondary/15',
@@ -49,9 +43,7 @@ export default function DashboardStats({
     },
     {
       label: 'بانتظار المراجعة',
-      value: properties.filter(
-        (property) => property.status === 'pending'
-      ).length,
+      value: stats.pending,
       icon: Clock3,
       color: 'text-warning',
       background: 'bg-warning/10',
@@ -59,9 +51,7 @@ export default function DashboardStats({
     },
     {
       label: 'المعلنون',
-      value: new Set(
-        properties.map((property) => property.owner.id)
-      ).size,
+      value: stats.owners,
       icon: Users,
       color: 'text-primary',
       background: 'bg-primary/10',
@@ -69,9 +59,7 @@ export default function DashboardStats({
     },
     {
       label: 'الإعلانات المنتهية',
-      value: properties.filter(
-        (property) => property.status === 'expired'
-      ).length,
+      value: stats.expired,
       icon: CalendarX,
       color: 'text-error',
       background: 'bg-error/10',
@@ -79,9 +67,7 @@ export default function DashboardStats({
     },
     {
       label: 'الإعلانات المرفوضة',
-      value: properties.filter(
-        (property) => property.status === 'rejected'
-      ).length,
+      value: stats.rejected,
       icon: CircleX,
       color: 'text-error',
       background: 'bg-error/10',
@@ -91,7 +77,7 @@ export default function DashboardStats({
 
   return (
     <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-      {stats.map((stat) => {
+      {cards.map((stat) => {
         const Icon = stat.icon;
 
         return (

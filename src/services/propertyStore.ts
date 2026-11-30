@@ -1,37 +1,24 @@
 import type { Property } from '../types/property';
 import type { ListingType, PropertyType } from '../types/property';
 import type { PropertyFilters } from '../types/filters';
-import { mockProperties } from './mockProperties';
+import { apiRequest, clearSession, setToken } from './apiClient';
 
-const ACCOUNTS_KEY = 'shafaf_accounts';
 const SESSION_KEY = 'shafaf_session';
-const PROPERTIES_KEY = 'shafaf_properties';
-const FAVORITES_KEY = 'shafaf_favorites';
-const SAVED_SEARCHES_KEY = 'shafaf_saved_searches';
-const REVIEWS_KEY = 'shafaf_reviews';
-const REPORTS_KEY = 'shafaf_reports';
 
 export interface LocalAccount {
+  id: string;
   name: string;
   email: string;
-  password: string;
   role: 'seeker' | 'owner' | 'admin';
   status?: 'active' | 'suspended';
 }
 
-export function updateAccountStatus(email: string, status: NonNullable<LocalAccount['status']>) {
-  const accounts = getAccounts();
-  const accountIndex = accounts.findIndex((account) => account.email === email);
-  if (accountIndex === -1) return false;
-  accounts[accountIndex] = { ...accounts[accountIndex], status };
-  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-  return true;
-}
-
 export interface LocalSession {
+  id: string;
   name: string;
   email: string;
   role: 'seeker' | 'owner' | 'admin';
+  status?: 'active' | 'suspended';
 }
 
 export interface SavedSearch {
@@ -67,42 +54,57 @@ export interface PropertyReport {
   createdAt: string;
 }
 
-export function registerAccount(account: LocalAccount) {
-  const accounts = getAccounts();
-  const normalizedEmail = account.email.trim().toLowerCase();
-  const existing = accounts.find((item) => item.email.toLowerCase() === normalizedEmail);
-  if (existing) return null;
-
-  const normalizedAccount = { ...account, email: normalizedEmail };
-  accounts.push(normalizedAccount);
-  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-  return normalizedAccount;
+export interface AdminStats {
+  totalProperties: number;
+  active: number;
+  verified: number;
+  pending: number;
+  owners: number;
+  expired: number;
+  rejected: number;
 }
 
-export function getAccounts(): LocalAccount[] {
-  try {
-    return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) ?? '[]') as LocalAccount[];
-  } catch {
-    return [];
-  }
+interface Paged<T> {
+  data: T[];
+  meta?: { page: number; limit: number; total: number; totalPages: number };
 }
 
-export function loginAccount(email: string, password: string): LocalSession | null {
-  const account = getAccounts().find(
-    (item) => item.email.toLowerCase() === email.trim().toLowerCase()
-      && item.password === password
-      && item.status !== 'suspended',
-  );
-  if (!account) return null;
-
-  const session = { name: account.name, email: account.email, role: account.role };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  return session;
+interface AuthResponse {
+  accessToken: string;
+  user: LocalSession;
 }
 
-export function createLocalSession(name: string, email: string, role: LocalSession['role']) {
-  const session = { name, email: email.trim().toLowerCase(), role };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+function persistSession(token: string, user: LocalSession) {
+  setToken(token);
+  localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+}
+
+export async function registerAccount(input: {
+  name: string;
+  email: string;
+  password: string;
+  role: 'seeker' | 'owner';
+}): Promise<LocalSession> {
+  const response = await apiRequest<AuthResponse>('/auth/register', {
+    method: 'POST',
+    body: input,
+    auth: false,
+  });
+  persistSession(response.accessToken, response.user);
+  return response.user;
+}
+
+export async function loginAccount(
+  email: string,
+  password: string,
+): Promise<LocalSession> {
+  const response = await apiRequest<AuthResponse>('/auth/login', {
+    method: 'POST',
+    body: { email, password },
+    auth: false,
+  });
+  persistSession(response.accessToken, response.user);
+  return response.user;
 }
 
 export function getSession(): LocalSession | null {
@@ -114,213 +116,366 @@ export function getSession(): LocalSession | null {
 }
 
 export function logout() {
-  localStorage.removeItem(SESSION_KEY);
+  clearSession();
 }
 
-export function getSavedProperties(): Property[] {
+/**
+ * Owner accounts keep every seeker capability, so UI gates that used to
+ * require exactly 'seeker' accept 'owner' as well. 'admin' stays excluded.
+ */
+export function isSeekerCapable(
+  session: Pick<LocalSession, 'role'> | null | undefined,
+): boolean {
+  return session?.role === 'seeker' || session?.role === 'owner';
+}
+
+/**
+ * Upgrades the current account to owner via the dedicated endpoint.
+ * Returns the updated session on success; throws ApiError on failure.
+ */
+export async function becomeOwner(): Promise<LocalSession> {
+  const user = await apiRequest<LocalSession>('/users/me/become-owner', {
+    method: 'POST',
+  });
+  const session = getSession();
+  if (session) {
+    const merged = { ...session, ...user };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(merged));
+    return merged;
+  }
+  return user;
+}
+
+/**
+ * Re-syncs the stored session with the server profile. Fills in fields for
+ * sessions created before the API integration (e.g. missing `id`) and logs
+ * the user out automatically when the token is rejected.
+ */
+export async function refreshSession(): Promise<LocalSession | null> {
+  const session = getSession();
+  if (!session) return null;
   try {
-    return JSON.parse(localStorage.getItem(PROPERTIES_KEY) ?? '[]') as Property[];
+    const user = await apiRequest<LocalSession>('/auth/profile');
+    const merged = { ...session, ...user };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(merged));
+    return merged;
   } catch {
-    return [];
+    return getSession();
   }
 }
 
-export function getAllProperties(): Property[] {
-  const savedProperties = getSavedProperties();
-  const savedIds = new Set(savedProperties.map((property) => property.id));
-  return [
-    ...savedProperties,
-    ...mockProperties.filter((property) => !savedIds.has(property.id)),
-  ];
+// ---------------------------------------------------------------------------
+// Properties
+// ---------------------------------------------------------------------------
+
+export interface PropertySearchParams {
+  q?: string;
+  listingType?: ListingType | 'all';
+  propertyType?: PropertyType | 'all';
+  neighborhood?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  minArea?: string;
+  minBedrooms?: string;
+  features?: string[];
+  sort?: string;
+  page?: number;
+  limit?: number;
 }
 
-export function saveProperty(property: Property) {
-  localStorage.setItem(PROPERTIES_KEY, JSON.stringify([property, ...getSavedProperties()]));
+function propertyQuery(params: PropertySearchParams): string {
+  const search = new URLSearchParams();
+  if (params.q?.trim()) search.set('q', params.q.trim());
+  if (params.listingType && params.listingType !== 'all') {
+    search.set('listingType', params.listingType);
+  }
+  if (params.propertyType && params.propertyType !== 'all') {
+    search.set('propertyType', params.propertyType);
+  }
+  if (params.neighborhood && params.neighborhood !== 'all') {
+    search.set('neighborhood', params.neighborhood);
+  }
+  if (params.minPrice) search.set('minPrice', params.minPrice);
+  if (params.maxPrice) search.set('maxPrice', params.maxPrice);
+  if (params.minArea) search.set('minArea', params.minArea);
+  if (params.minBedrooms) search.set('minBedrooms', params.minBedrooms);
+  params.features?.forEach((feature) => search.append('features', feature));
+  if (params.sort) search.set('sort', params.sort);
+  if (params.page) search.set('page', String(params.page));
+  if (params.limit) search.set('limit', String(params.limit));
+  const query = search.toString();
+  return query ? `?${query}` : '';
 }
 
-export function updateSavedPropertyStatus(
+/** Public listing search — only active properties are returned. */
+export function searchProperties(params: PropertySearchParams = {}) {
+  return apiRequest<Paged<Property>>(`/properties${propertyQuery(params)}`);
+}
+
+/** Active listings for the home page and the assistant context. */
+export async function getActiveProperties(limit = 20): Promise<Property[]> {
+  const response = await searchProperties({ limit, sort: 'newest' });
+  return response.data;
+}
+
+export function getProperty(id: string) {
+  return apiRequest<Property>(`/properties/${id}`);
+}
+
+/** Caller's own listings (all statuses); admins receive every listing. */
+export function getMyProperties(params: PropertySearchParams = {}) {
+  return apiRequest<Paged<Property>>(`/properties/my${propertyQuery(params)}`);
+}
+
+export async function createProperty(formData: FormData): Promise<Property> {
+  return apiRequest<Property>('/properties', {
+    method: 'POST',
+    formData,
+  });
+}
+
+export async function updateProperty(
   id: string,
-  status: Property['status'],
-  rejectionReason?: string,
-) {
-  const reason = rejectionReason?.trim() ?? '';
-  if (status === 'rejected' && reason.length < 5) return false;
-  const properties = getSavedProperties();
-  const propertyIndex = properties.findIndex((property) => property.id === id);
-  if (propertyIndex === -1) {
-    const mockProperty = mockProperties.find((property) => property.id === id);
-    if (!mockProperty) return false;
-    properties.push(mockProperty);
-  }
-
-  const selectedIndex = properties.findIndex((property) => property.id === id);
-  properties[selectedIndex] = {
-    ...properties[selectedIndex],
-    status,
-    rejectionReason: status === 'rejected' ? reason : undefined,
-    isVerified: status === 'active',
-    updatedAt: new Date().toISOString().slice(0, 10),
-  };
-  localStorage.setItem(PROPERTIES_KEY, JSON.stringify(properties));
-  return true;
+  fields: Record<string, string | number | boolean | undefined>,
+): Promise<Property> {
+  return apiRequest<Property>(`/properties/${id}`, {
+    method: 'PATCH',
+    body: fields,
+  });
 }
 
-export function updateSavedProperty(id: string, updates: Pick<Property, 'title' | 'description' | 'price' | 'currency'>) {
-  if (!updates.title.trim() || updates.description.trim().length < 20 || !Number.isFinite(updates.price) || updates.price <= 0) {
+export async function setPropertyAvailability(
+  id: string,
+  status: 'active' | 'unavailable',
+): Promise<Property> {
+  return apiRequest<Property>(`/properties/${id}/availability`, {
+    method: 'PATCH',
+    body: { status },
+  });
+}
+
+export async function approvePropertyVerification(id: string): Promise<Property> {
+  return apiRequest<Property>(`/properties/verification/${id}/approve`, {
+    method: 'POST',
+  });
+}
+
+export async function rejectPropertyVerification(
+  id: string,
+  reason: string,
+): Promise<Property> {
+  return apiRequest<Property>(`/properties/verification/${id}/reject`, {
+    method: 'POST',
+    body: { reason },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Favorites
+// ---------------------------------------------------------------------------
+
+let favoriteIdsCache: Set<string> | null = null;
+let favoriteIdsPromise: Promise<Set<string>> | null = null;
+let favoriteOwnerId: string | null = null;
+
+export function getFavoriteIds(): string[] {
+  return favoriteIdsCache ? [...favoriteIdsCache] : [];
+}
+
+export function loadFavoriteIds(): Promise<Set<string>> {
+  const session = getSession();
+  if (!session) {
+    favoriteIdsCache = new Set();
+    favoriteIdsPromise = null;
+    favoriteOwnerId = null;
+    return Promise.resolve(favoriteIdsCache);
+  }
+  if (favoriteOwnerId !== session.id) {
+    favoriteIdsCache = null;
+    favoriteIdsPromise = null;
+    favoriteOwnerId = session.id;
+  }
+  if (!favoriteIdsPromise) {
+    favoriteIdsPromise = apiRequest<Paged<Property>>('/favorites')
+      .then((response) => {
+        favoriteIdsCache = new Set(response.data.map((property) => property.id));
+        return favoriteIdsCache;
+      })
+      .catch(() => {
+        favoriteIdsPromise = null;
+        return favoriteIdsCache ?? new Set<string>();
+      });
+  }
+  return favoriteIdsPromise;
+}
+
+export async function toggleFavorite(id: string): Promise<boolean> {
+  const session = getSession();
+  if (!session || !isSeekerCapable(session)) return false;
+  await loadFavoriteIds();
+  const isFavorite = favoriteIdsCache?.has(id) ?? false;
+  await apiRequest(`/favorites/${id}`, {
+    method: isFavorite ? 'DELETE' : 'PUT',
+  });
+  favoriteIdsCache = null;
+  favoriteIdsPromise = null;
+  await loadFavoriteIds();
+  return !isFavorite;
+}
+
+// ---------------------------------------------------------------------------
+// Saved searches
+// ---------------------------------------------------------------------------
+
+export async function getSavedSearches(): Promise<SavedSearch[]> {
+  const response = await apiRequest<Paged<SavedSearch> | SavedSearch[]>(
+    '/saved-searches',
+  );
+  return Array.isArray(response) ? response : response.data;
+}
+
+export async function saveSearch(
+  search: Omit<SavedSearch, 'id' | 'createdAt' | 'ownerEmail'>,
+): Promise<boolean> {
+  const session = getSession();
+  if (!session || !isSeekerCapable(session)) return false;
+  try {
+    await apiRequest('/saved-searches', { method: 'POST', body: search });
+    return true;
+  } catch {
     return false;
   }
-  const properties = getSavedProperties();
-  const propertyIndex = properties.findIndex((property) => property.id === id);
-  if (propertyIndex === -1) return false;
+}
 
-  properties[propertyIndex] = {
-    ...properties[propertyIndex],
-    ...updates,
-    status: 'pending',
-    rejectionReason: undefined,
-    isVerified: false,
-    updatedAt: new Date().toISOString().slice(0, 10),
+export async function deleteSavedSearch(id: string): Promise<boolean> {
+  try {
+    await apiRequest(`/saved-searches/${id}`, { method: 'DELETE' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reviews
+// ---------------------------------------------------------------------------
+
+interface ReviewsResponse {
+  data: PropertyReview[];
+  meta?: {
+    page?: number;
+    limit?: number;
+    total?: number;
+    totalPages?: number;
+    avgRating?: number | null;
+    totalReviews?: number;
   };
-  localStorage.setItem(PROPERTIES_KEY, JSON.stringify(properties));
-  return true;
 }
 
-export function getFavoriteIds() {
-  const session = getSession();
-  if (!session) return [];
-  try {
-    const favorites = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? '{}') as Record<string, string[]>;
-    return favorites[session.email] ?? [];
-  } catch {
-    return [];
-  }
+export async function getReviews(
+  targetType: PropertyReview['targetType'],
+  targetId: string,
+): Promise<{ reviews: PropertyReview[]; avgRating: number | null }> {
+  const response = await apiRequest<ReviewsResponse>(
+    `/reviews?targetType=${targetType}&targetId=${targetId}&limit=50`,
+  );
+  return {
+    reviews: response.data,
+    avgRating: response.meta?.avgRating ?? null,
+  };
 }
 
-export function toggleFavorite(id: string) {
-  const session = getSession();
-  if (session?.role !== 'seeker') return false;
-
-  const favorites = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? '{}') as Record<string, string[]>;
-  const current = favorites[session.email] ?? [];
-  favorites[session.email] = current.includes(id)
-    ? current.filter((favoriteId) => favoriteId !== id)
-    : [...current, id];
-  localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
-  return true;
-}
-
-export function getSavedSearches() {
-  const session = getSession();
-  if (!session) return [];
-  try {
-    const savedSearches = JSON.parse(localStorage.getItem(SAVED_SEARCHES_KEY) ?? '{}') as Record<string, SavedSearch[]>;
-    return savedSearches[session.email] ?? [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveSearch(search: Omit<SavedSearch, 'id' | 'createdAt' | 'ownerEmail'>) {
-  const session = getSession();
-  if (session?.role !== 'seeker') return false;
-
-  const savedSearches = JSON.parse(localStorage.getItem(SAVED_SEARCHES_KEY) ?? '{}') as Record<string, SavedSearch[]>;
-  const current = savedSearches[session.email] ?? [];
-  savedSearches[session.email] = [{
-    ...search,
-    id: `search-${Date.now()}`,
-    createdAt: new Date().toISOString(),
-    ownerEmail: session.email,
-  }, ...current];
-  localStorage.setItem(SAVED_SEARCHES_KEY, JSON.stringify(savedSearches));
-  return true;
-}
-
-export function deleteSavedSearch(id: string) {
-  const session = getSession();
-  if (!session) return false;
-  const savedSearches = JSON.parse(localStorage.getItem(SAVED_SEARCHES_KEY) ?? '{}') as Record<string, SavedSearch[]>;
-  savedSearches[session.email] = (savedSearches[session.email] ?? []).filter((search) => search.id !== id);
-  localStorage.setItem(SAVED_SEARCHES_KEY, JSON.stringify(savedSearches));
-  return true;
-}
-
-export function getReviews(targetType: PropertyReview['targetType'], targetId: string) {
-  try {
-    const reviews = JSON.parse(localStorage.getItem(REVIEWS_KEY) ?? '[]') as PropertyReview[];
-    return reviews.filter((review) => review.targetType === targetType && review.targetId === targetId);
-  } catch {
-    return [];
-  }
-}
-
-export function saveReview(
+export async function saveReview(
   targetType: PropertyReview['targetType'],
   targetId: string,
   rating: number,
   comment: string,
-) {
+): Promise<boolean> {
   const session = getSession();
   const trimmedComment = comment.trim();
-  if (session?.role !== 'seeker' || !trimmedComment || rating < 1 || rating > 5) return false;
-
-  const reviews = JSON.parse(localStorage.getItem(REVIEWS_KEY) ?? '[]') as PropertyReview[];
-  const existingIndex = reviews.findIndex((review) =>
-    review.targetType === targetType &&
-    review.targetId === targetId &&
-    review.authorEmail === session.email,
-  );
-  const review: PropertyReview = {
-    id: existingIndex >= 0 ? reviews[existingIndex].id : `review-${Date.now()}`,
-    targetType,
-    targetId,
-    authorEmail: session.email,
-    authorName: session.name,
-    rating,
-    comment: trimmedComment,
-    createdAt: new Date().toISOString(),
-  };
-
-  if (existingIndex >= 0) reviews[existingIndex] = review;
-  else reviews.unshift(review);
-  localStorage.setItem(REVIEWS_KEY, JSON.stringify(reviews));
-  return true;
-}
-
-export function getReports() {
+  if (!session || rating < 1 || rating > 5 || trimmedComment.length < 5) {
+    return false;
+  }
   try {
-    return JSON.parse(localStorage.getItem(REPORTS_KEY) ?? '[]') as PropertyReport[];
+    await apiRequest('/reviews', {
+      method: 'POST',
+      body: { targetType, targetId, rating, comment: trimmedComment },
+    });
+    return true;
   } catch {
-    return [];
+    return false;
   }
 }
 
-export function createPropertyReport(property: Property, reason: string) {
+// ---------------------------------------------------------------------------
+// Reports (admin moderation + seeker submissions)
+// ---------------------------------------------------------------------------
+
+export async function createPropertyReport(
+  propertyId: string,
+  reason: string,
+): Promise<boolean> {
   const session = getSession();
   const trimmedReason = reason.trim();
-  if (session?.role !== 'seeker' || trimmedReason.length < 5) return false;
-
-  const reports = getReports();
-  reports.unshift({
-    id: `report-${Date.now()}`,
-    propertyId: property.id,
-    propertyTitle: property.title,
-    reporterEmail: session.email,
-    reporterName: session.name,
-    reason: trimmedReason,
-    status: 'open',
-    createdAt: new Date().toISOString(),
-  });
-  localStorage.setItem(REPORTS_KEY, JSON.stringify(reports));
-  return true;
+  if (!session || trimmedReason.length < 5) return false;
+  try {
+    await apiRequest('/reports', {
+      method: 'POST',
+      body: { propertyId, reason: trimmedReason },
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export function resolvePropertyReport(id: string) {
-  const reports = getReports();
-  const report = reports.find((item) => item.id === id);
-  if (!report) return false;
-  localStorage.setItem(REPORTS_KEY, JSON.stringify(reports.map((item) =>
-    item.id === id ? { ...item, status: 'resolved' } : item,
-  )));
-  return true;
+export async function getReports(): Promise<PropertyReport[]> {
+  const response = await apiRequest<Paged<PropertyReport> | PropertyReport[]>(
+    '/reports?limit=100',
+  );
+  return Array.isArray(response) ? response : response.data;
+}
+
+export async function resolvePropertyReport(id: string): Promise<boolean> {
+  try {
+    await apiRequest(`/reports/${id}/resolve`, { method: 'POST' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Users & admin dashboard
+// ---------------------------------------------------------------------------
+
+export async function getAccounts(): Promise<LocalAccount[]> {
+  const response = await apiRequest<
+    | Paged<LocalAccount & { _id?: string }>
+    | Array<LocalAccount & { _id?: string }>
+  >('/users?limit=100');
+  const list = Array.isArray(response) ? response : response.data;
+  return list.map((account) => ({
+    ...account,
+    id: account.id ?? String(account._id ?? ''),
+  }));
+}
+
+export async function updateAccountStatus(
+  id: string,
+  status: 'active' | 'suspended',
+): Promise<boolean> {
+  try {
+    await apiRequest(`/users/${id}/status`, {
+      method: 'PATCH',
+      body: { status },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getAdminStats() {
+  return apiRequest<AdminStats>('/dashboard/admin');
 }
