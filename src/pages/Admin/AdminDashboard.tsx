@@ -348,6 +348,7 @@ export default function AdminDashboard() {
                           <p className="mt-1"><strong>رقم التواصل:</strong> {property.owner.phone}</p>
                         </div>
                         <div className="flex flex-wrap gap-3">
+                          <Link to={`/properties/${property.id}#ownership-documents`} className="rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-primary">وثيقة إثبات الملكية</Link>
                           <a
                             href={`tel:${property.owner.phone}`}
                             className="rounded-xl border border-primary px-4 py-2.5 text-sm font-bold text-primary"
@@ -403,6 +404,7 @@ export default function AdminDashboard() {
                 <article key={property.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
                   <div>
                     <h3 className="font-bold text-text">{property.title}</h3>
+                    <Link to={`/properties/${property.id}#ownership-documents`} className="text-sm font-bold text-primary underline">وثيقة إثبات الملكية</Link>
                     <p className="mt-1 text-sm text-muted">{property.owner.name} · {property.neighborhood}</p>
                     {property.rejectionReason && <p className="mt-2 text-sm text-red-700">سبب الرفض: {property.rejectionReason}</p>}
                   </div>

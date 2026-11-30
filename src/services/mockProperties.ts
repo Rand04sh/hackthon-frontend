@@ -1,3 +1,9 @@
+import neighborhoodView from '../assets/properties/neighborhood-view.jpg';
+import blueLivingRoom from '../assets/properties/blue-living-room.jpg';
+import classicLivingRoom from '../assets/properties/classic-living-room.jpg';
+import unfurnishedRoom from '../assets/properties/unfurnished-room.jpg';
+import modernLivingRoom from '../assets/properties/modern-living-room.jpg';
+import traditionalLivingRoom from '../assets/properties/traditional-living-room.jpg';
 import type { Property } from '../types/property';
 
 export const mockProperties: Property[] = [
@@ -22,10 +28,7 @@ export const mockProperties: Property[] = [
     bathrooms: 2,
     floor: 2,
 
-    images: [
-      'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1000',
-      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1000',
-    ],
+    images: [modernLivingRoom],
 
     features: {
       solarPower: true,
@@ -72,9 +75,7 @@ export const mockProperties: Property[] = [
     bathrooms: 1,
     floor: 1,
 
-    images: [
-      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1000',
-    ],
+    images: [blueLivingRoom],
 
     features: {
       solarPower: false,
@@ -121,9 +122,7 @@ export const mockProperties: Property[] = [
     bathrooms: 2,
     floor: 3,
 
-    images: [
-      'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=1000',
-    ],
+    images: [neighborhoodView, unfurnishedRoom],
 
     features: {
       solarPower: true,
@@ -170,9 +169,7 @@ export const mockProperties: Property[] = [
     bathrooms: 1,
     floor: 0,
 
-    images: [
-      'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1000',
-    ],
+    images: [traditionalLivingRoom],
 
     features: {
       solarPower: false,
@@ -203,6 +200,7 @@ mockProperties.push(
   {
     ...mockProperties[0],
     id: 'demo-published',
+    images: [classicLivingRoom],
     title: 'شقة عائلية تجريبية منشورة',
     description: 'إعلان تجريبي منشور لمعاينة ظهور العقارات المعتمدة في البحث.',
     neighborhood: 'الدعتور',

@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import InnerPageHeader from '../../components/layout/InnerPageHeader';
 import ReviewSection from '../../components/property/ReviewSection';
+import LocationPicker from '../AddProperty/LocationPicker';
+import { latakiaCenter } from '../../types/property';
+import OwnershipDocuments from '../../components/property/OwnershipDocuments';
 import { createPropertyReport, getAllProperties, getSession } from '../../services/propertyStore';
 
 export default function PropertyDetailsPage() {
@@ -23,6 +26,17 @@ export default function PropertyDetailsPage() {
       </main>
     );
   }
+
+  const features = [
+    { enabled: property.features.solarPower, label: 'طاقة شمسية' },
+    { enabled: property.features.transportProvided, label: 'مواصلات مؤمّنة' },
+    { enabled: property.features.nearUniversity, label: 'قريب من الجامعة' },
+  ].filter(({ enabled }) => enabled);
+  const availableFrom = property.availableFrom;
+  const location = property.location;
+  const mapUrl = location
+    ? 'https://www.openstreetmap.org/?mlat=' + location[0] + '&mlon=' + location[1] + '#map=17/' + location.join('/')
+    : 'https://www.openstreetmap.org/#map=13/' + latakiaCenter.join('/');
 
   function submitReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,7 +69,17 @@ export default function PropertyDetailsPage() {
                 <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800"><strong>سبب الرفض:</strong> {property.rejectionReason}</p>
               )}
               <p className="mt-2 text-muted">{property.city} - {property.neighborhood}</p>
+              {availableFrom && (
+                <p className="mt-3 text-sm font-bold text-primary">
+                  متوفر ابتداءً من <time dateTime={availableFrom} dir="ltr">{availableFrom}</time>
+                </p>
+              )}
               <p className="mt-5 leading-8 text-text">{property.description}</p>
+              {features.length > 0 && (
+                <ul aria-label="مزايا العقار" className="mt-4 flex flex-wrap gap-2">
+                  {features.map(({ label }) => <li key={label} className="rounded-lg bg-background px-3 py-1 text-sm">{label}</li>)}
+                </ul>
+              )}
               <div className="mt-6 grid grid-cols-3 gap-3 rounded-xl bg-background p-4 text-center">
                 <div><strong>{property.bedrooms}</strong><p className="text-xs text-muted">غرف نوم</p></div>
                 <div><strong>{property.bathrooms}</strong><p className="text-xs text-muted">حمامات</p></div>
@@ -71,6 +95,20 @@ export default function PropertyDetailsPage() {
             </div>
           </div>
         </article>
+
+        <section aria-labelledby="property-location" className="mt-6 space-y-3 rounded-2xl border border-border bg-surface p-5">
+          <h2 id="property-location" className="text-xl font-bold text-text">موقع العقار</h2>
+          {property.address && <p className="text-muted">{property.address}</p>}
+          {!location && <p className="text-sm text-muted">الخريطة بتعرض اللاذقية بشكل عام. الموقع الدقيق للعقار غير محدّد.</p>}
+          <LocationPicker key={property.id} location={location ?? null} />
+          <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-xl border border-border px-4 py-2 text-sm font-bold text-primary hover:border-primary">
+            افتح الموقع على الخريطة
+          </a>
+        </section>
+
+        {(session?.role === 'admin' || (session?.role === 'owner' && property.owner.id === session.email)) && (
+          <OwnershipDocuments key={property.id} propertyId={property.id} canUpload={session.role === 'owner'} />
+        )}
 
         <div className="mt-6 grid gap-5">
           <ReviewSection targetType="property" targetId={property.id} title="تقييم العقار وتعليقات الباحثين" />

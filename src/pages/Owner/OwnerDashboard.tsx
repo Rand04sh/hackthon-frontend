@@ -98,6 +98,7 @@ export default function OwnerDashboard() {
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <Link to={`/properties/${property.id}#ownership-documents`} className="inline-flex items-center rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-text hover:border-primary">إثبات الملكية</Link>
                     <Link to={`/my-properties/${property.id}/edit`} className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-text hover:border-primary">
                       <Pencil size={16} /> تعديل التفاصيل
                     </Link>
