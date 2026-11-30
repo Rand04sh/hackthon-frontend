@@ -1,7 +1,7 @@
 import { House } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../common/ThemeToggle';
-import { getSession } from '../../services/propertyStore';
+import { getSession, isSeekerCapable } from '../../services/propertyStore';
 
 export default function InnerPageHeader() {
   const session = getSession();
@@ -15,7 +15,7 @@ export default function InnerPageHeader() {
         العودة للرئيسية
       </Link>
       <nav aria-label="روابط الحساب" className="flex flex-wrap items-center gap-2">
-        {session?.role === 'seeker' && <>
+        {isSeekerCapable(session) && <>
           <Link to="/favorites" className="rounded-lg px-2 py-2 text-xs font-bold text-primary hover:bg-surface sm:px-3 sm:text-sm">المفضلة</Link>
           <Link to="/saved-searches" className="rounded-lg px-2 py-2 text-xs font-bold text-primary hover:bg-surface sm:px-3 sm:text-sm">بحثي المحفوظ</Link>
         </>}

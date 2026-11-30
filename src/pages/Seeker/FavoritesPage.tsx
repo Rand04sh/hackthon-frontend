@@ -1,15 +1,32 @@
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import InnerPageHeader from '../../components/layout/InnerPageHeader';
 import PropertyCard from '../../components/property/PropertyCard';
-import { getAllProperties, getFavoriteIds } from '../../services/propertyStore';
+import { apiRequest } from '../../services/apiClient';
+import type { Property } from '../../types/property';
 
 export default function FavoritesPage() {
-  const favoriteIds = new Set(getFavoriteIds());
-  const [properties, setProperties] = useState(() => getAllProperties().filter((property) =>
-    property.status === 'active' && favoriteIds.has(property.id),
-  ));
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<{ data: Property[] }>('/favorites')
+      .then((response) => {
+        if (active) setProperties(response.data);
+      })
+      .catch(() => {
+        if (active) setLoadError('تعذر تحميل المفضلة. حاول مرة ثانية.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <main className="min-h-screen bg-background px-4 py-8 sm:px-6 lg:px-8">
@@ -20,7 +37,10 @@ export default function FavoritesPage() {
           <h1 className="mt-2 text-3xl font-extrabold text-text">العقارات المفضلة</h1>
           <p className="mt-2 text-sm text-muted">احفظ العقارات التي تهمك وارجع لها بأي وقت.</p>
         </header>
-        {properties.length ? (
+        {loadError && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-sm font-bold text-red-800">{loadError}</p>}
+        {loading ? (
+          <p className="py-16 text-center text-muted">جارٍ تحميل المفضلة…</p>
+        ) : properties.length ? (
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {properties.map((property) => (
               <PropertyCard

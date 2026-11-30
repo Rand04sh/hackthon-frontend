@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Bookmark, Search, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import InnerPageHeader from '../../components/layout/InnerPageHeader';
 import { deleteSavedSearch, getSavedSearches } from '../../services/propertyStore';
 import type { SavedSearch } from '../../services/propertyStore';
@@ -21,10 +21,29 @@ function searchPath(search: SavedSearch) {
 }
 
 export default function SavedSearchesPage() {
-  const [searches, setSearches] = useState(getSavedSearches);
+  const [searches, setSearches] = useState<SavedSearch[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  function removeSearch(id: string) {
-    if (!deleteSavedSearch(id)) return;
+  useEffect(() => {
+    let active = true;
+    getSavedSearches()
+      .then((result) => {
+        if (active) setSearches(result);
+      })
+      .catch(() => {
+        if (active) setSearches([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function removeSearch(id: string) {
+    const removed = await deleteSavedSearch(id);
+    if (!removed) return;
     setSearches((current) => current.filter((search) => search.id !== id));
   }
 
@@ -36,7 +55,9 @@ export default function SavedSearchesPage() {
           <div className="flex items-center gap-2 text-primary"><Bookmark size={20} /><span className="text-sm font-bold">عمليات البحث المحفوظة</span></div>
           <h1 className="mt-2 text-3xl font-extrabold text-text">بحثي المحفوظ</h1>
         </header>
-        {searches.length ? (
+        {loading ? (
+          <p className="py-16 text-center text-muted">جارٍ تحميل عمليات البحث…</p>
+        ) : searches.length ? (
           <ul className="space-y-3">
             {searches.map((search) => (
               <li key={search.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5">

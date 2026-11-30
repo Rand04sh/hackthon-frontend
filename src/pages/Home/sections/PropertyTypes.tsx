@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { mockProperties } from '../../../services/mockProperties';
+import blueLivingRoom from '../../../assets/properties/blue-living-room.jpg';
+import modernLivingRoom from '../../../assets/properties/modern-living-room.jpg';
 
 const types = [
   {
@@ -7,14 +8,14 @@ const types = [
     number: '01',
     desc: 'سكن عملي وقريب من احتياجاتك',
     tone: 'student',
-    photo: mockProperties[1].images[0],
+    photo: blueLivingRoom,
   },
   {
     name: 'سكن عائلي',
     number: '02',
     desc: 'مساحة مريحة تناسب العائلة',
     tone: 'family',
-    photo: mockProperties[0].images[0],
+    photo: modernLivingRoom,
   },
 ];
 

@@ -18,7 +18,11 @@ const AddPropertyPage = lazy(() => import('../pages/AddProperty/AddPropertyPage'
 
 function RequireRole({ role, children }: { role: 'owner' | 'seeker' | 'admin'; children: ReactNode }) {
   const session = getSession();
-  if (session?.role === role) return children;
+  // Owner accounts retain every seeker capability.
+  const allowed =
+    session?.role === role ||
+    (role === 'seeker' && session?.role === 'owner');
+  if (allowed) return children;
   if (!session) {
     return <Navigate to={role === 'owner' ? '/signup?role=owner' : '/login'} replace />;
   }

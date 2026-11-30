@@ -12,8 +12,16 @@ export default function useAssistantChat() {
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const [propertyCount] = useState(() => getAssistantPropertyContext().length);
+  const [propertyCount, setPropertyCount] = useState(0);
   const requestController = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getAssistantPropertyContext()
+      .then((context) => { if (active) setPropertyCount(context.length); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => () => requestController.current?.abort(), []);
 
@@ -40,7 +48,7 @@ export default function useAssistantChat() {
       const answer = await sendAssistantMessage(
         message,
         history,
-        getAssistantPropertyContext(),
+        await getAssistantPropertyContext(),
         controller.signal,
       );
       if (controller.signal.aborted) return;

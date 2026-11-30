@@ -1,5 +1,5 @@
 import type { Property } from '../types/property';
-import { getAllProperties } from './propertyStore';
+import { getActiveProperties } from './propertyStore';
 import type { AssistantPropertyContext } from './assistantApi';
 
 const MAX_ASSISTANT_PROPERTIES = 20;
@@ -14,10 +14,10 @@ const featureLabels: Array<[keyof Property['features'], string]> = [
   ['internet', 'إنترنت'],
 ];
 
-export function getAssistantPropertyContext(): AssistantPropertyContext[] {
-  return getAllProperties()
-    .filter((property) => property.status === 'active')
-    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
+export async function getAssistantPropertyContext(): Promise<AssistantPropertyContext[]> {
+  const properties = await getActiveProperties(MAX_ASSISTANT_PROPERTIES * 2);
+  return properties
+    .sort((left, right) => (right.updatedAt ?? '').localeCompare(left.updatedAt ?? ''))
     .slice(0, MAX_ASSISTANT_PROPERTIES)
     .map((property) => ({
       title: property.title.slice(0, 160),

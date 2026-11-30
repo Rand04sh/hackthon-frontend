@@ -44,7 +44,7 @@ export default function Navbar() {
           {links.map(({ label, href }) => href.startsWith('/')
             ? <Link key={href} to={href} onClick={() => setOpen(false)}>{label}</Link>
             : <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>)}
-          <Link className="nav-add" to={session?.role === 'owner' ? '/add-property' : '/signup?role=owner'} onClick={() => setOpen(false)}>
+          <Link className="nav-add" to={session?.role === 'owner' ? '/add-property' : session ? '/account' : '/signup?role=owner'} onClick={() => setOpen(false)}>
             أضف عقارك <span aria-hidden="true">↙</span>
           </Link>
         </nav>
