@@ -7,54 +7,66 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 export function useHomeMotion(scope: RefObject<HTMLDivElement | null>) {
   useGSAP(() => {
-    const mm = gsap.matchMedia();
-    mm.add({
+    const root = scope.current;
+    const stage = root?.querySelector<HTMLElement>('.hero-stage');
+    const visual = root?.querySelector<HTMLElement>('.hero-visual');
+    const frame = root?.querySelector<HTMLElement>('.window-frame');
+    const sky = root?.querySelector<HTMLElement>('.window-sky');
+    if (!stage || !visual || !frame || !sky) return;
+
+    const media = gsap.matchMedia();
+    media.add({
       motion: '(prefers-reduced-motion: no-preference)',
       reduce: '(prefers-reduced-motion: reduce)',
-      desktop: '(min-width: 900px) and (min-height: 560px)',
-    }, (ctx) => {
-      const { motion, desktop } = ctx.conditions as { motion: boolean; desktop: boolean };
+      desktop: '(min-width: 901px) and (min-height: 600px)',
+    }, ({ conditions }) => {
+      const { motion, desktop } = conditions ?? {};
+      const left = '.shutter--left';
+      const right = '.shutter--right';
+
       if (!motion) {
-        gsap.set('.shutter--left', { rotateY: -105 });
-        gsap.set('.shutter--right', { rotateY: 105 });
+        gsap.set(left, { rotateY: -105 });
+        gsap.set(right, { rotateY: 105 });
         return;
       }
-      gsap.fromTo('.shutter--left', { rotateY: 0 }, { rotateY: -60, duration: 1.2, delay: 0.3 });
-      gsap.fromTo('.shutter--right', { rotateY: 0 }, { rotateY: 60, duration: 1.2, delay: 0.3 });
-      if (!desktop) {
-        gsap.to('.shutter--left', { rotateY: -105, duration: 1, delay: 1.5 });
-        gsap.to('.shutter--right', { rotateY: 105, duration: 1, delay: 1.5 });
-        return;
-      }
-      const q = <T extends HTMLElement>(s: string) => scope.current!.querySelector<T>(s)!;
-      const visual = q('.hero-visual');
-      const sky = q('.window-sky');
-      // offsetLeft/Top are not affected by transforms, so these stay correct on refresh
-      const rect = () => {
-        const frame = q('.window-frame');
-        const stage = q('.hero-stage').getBoundingClientRect();
-        const v = visual.getBoundingClientRect();
-        const left = v.left - Number(gsap.getProperty(visual, 'x')) + frame.offsetLeft + frame.clientLeft + sky.offsetLeft;
-        const top = v.top - stage.top - Number(gsap.getProperty(visual, 'y')) + frame.offsetTop + frame.clientTop + sky.offsetTop;
-        return { left, top, w: sky.offsetWidth, h: sky.offsetHeight };
-      };
-      const scale = () => { const r = rect(); return Math.max(innerWidth / r.w, innerHeight / (r.h - r.w / 2)) * 1.04; };
-      const origin = () => {
-        const r = rect(); const v = visual.getBoundingClientRect(); const s = q('.hero-stage').getBoundingClientRect();
-        return { x: r.left + r.w / 2 - v.left, y: r.top + (r.w / 2 + r.h) / 2 - (v.top - s.top) };
-      };
-      const tl = gsap.timeline({
-        scrollTrigger: { trigger: '.hero-stage', start: 'top top', end: '+=120%', pin: true, scrub: 0.6, invalidateOnRefresh: true },
+
+      gsap.set(left, { rotateY: -18 });
+      gsap.set(right, { rotateY: 18 });
+      const timeline = gsap.timeline({
+        scrollTrigger: {
+          trigger: desktop ? stage : visual,
+          start: desktop ? 'top top' : 'top 82%',
+          end: desktop ? '+=120%' : 'bottom 32%',
+          pin: Boolean(desktop),
+          scrub: 0.45,
+          invalidateOnRefresh: true,
+        },
       });
-      tl.fromTo('.shutter--left', { rotateY: -60 }, { rotateY: -158, ease: 'none', immediateRender: false, duration: 0.45 }, 0)
-        .fromTo('.shutter--right', { rotateY: 60 }, { rotateY: 158, ease: 'none', immediateRender: false, duration: 0.45 }, 0)
-        .set(visual, { zIndex: 5, transformOrigin: () => `${origin().x}px ${origin().y}px` }, 0.45)
-        .to('.hero-copy, .hero-bottom, .visual-note, .visual-index', { autoAlpha: 0, duration: 0.2 }, 0.45)
-        .to(visual, {
-          x: () => innerWidth / 2 - (rect().left + rect().w / 2),
-          y: () => innerHeight / 2 - (rect().top + (rect().w / 2 + rect().h) / 2),
-          scale, ease: 'power1.inOut', duration: 0.55,
+      timeline.to(left, { rotateY: -158, ease: 'none', duration: 0.45 }, 0)
+        .to(right, { rotateY: 158, ease: 'none', duration: 0.45 }, 0);
+
+      if (desktop) {
+        const center = () => ({
+          x: frame.offsetLeft + frame.clientLeft + sky.offsetLeft + sky.offsetWidth / 2,
+          y: frame.offsetTop + frame.clientTop + sky.offsetTop + sky.offsetHeight / 2,
+        });
+        timeline.set(visual, {
+          zIndex: 5,
+          transformOrigin: () => [center().x + 'px', center().y + 'px'].join(' '),
         }, 0.45);
-    });
+        timeline.to('.hero-copy, .hero-bottom', { autoAlpha: 0, duration: 0.2 }, 0.45);
+        timeline.to(visual, {
+          x: () => stage.clientWidth / 2 - visual.offsetLeft - center().x,
+          y: () => window.innerHeight / 2 - visual.offsetTop - center().y,
+          scale: () => Math.max(stage.clientWidth / sky.offsetWidth, window.innerHeight / sky.offsetHeight) * 1.06,
+          ease: 'power1.inOut',
+          duration: 0.55,
+        }, 0.45);
+      } else {
+        timeline.to('.hero-window-photo', { scale: 1.35, ease: 'power1.inOut', duration: 0.55 }, 0.45);
+      }
+    }, root ?? undefined);
+
+    return () => media.revert();
   }, { scope });
 }
