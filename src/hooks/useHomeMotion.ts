@@ -19,6 +19,40 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>) {
         gsap.set('.shutter--right', { rotateY: 105 });
         return;
       }
+      const root = scope.current;
+      if (!root) return;
+
+      const reveals = [
+        { selector: '.types-section .section-heading, .type-row', y: 24 },
+        { selector: '.types-section .art-arch', y: 32, scale: 0.96 },
+        { selector: '.featured-head, .featured-foot', y: 20 },
+        { selector: '.how-intro, .step-item, .how-caption', y: 22 },
+        { selector: '.how-illustration', y: 30, scale: 0.96 },
+        { selector: '.owners-copy > *, .owners-note', y: 26 },
+        { selector: '.footer-top > *, .footer-word, .footer-bottom', y: 22 },
+      ];
+      for (const { selector, y, scale = 1 } of reveals) {
+        for (const element of root.querySelectorAll<HTMLElement>(selector)) {
+          gsap.fromTo(element,
+            { opacity: 0.25, y, scale },
+            {
+              opacity: 1, y: 0, scale: 1, ease: 'none',
+              scrollTrigger: { trigger: element, start: 'clamp(top 98%)', end: 'clamp(top 72%)', scrub: 0.25 },
+            },
+          );
+        }
+      }
+
+      const owners = root.querySelector('.owners-section');
+      const backdrop = root.querySelector('.owners-sky');
+      if (owners && backdrop) {
+        gsap.fromTo(backdrop, { scale: 1.08 }, {
+          scale: 1,
+          ease: 'none',
+          scrollTrigger: { trigger: owners, start: 'top bottom', end: 'bottom bottom', scrub: 0.35 },
+        });
+      }
+
       gsap.fromTo('.shutter--left', { rotateY: 0 }, { rotateY: -60, duration: 1.2, delay: 0.3 });
       gsap.fromTo('.shutter--right', { rotateY: 0 }, { rotateY: 60, duration: 1.2, delay: 0.3 });
       const stage = scope.current?.querySelector<HTMLElement>('.hero-stage');
@@ -41,6 +75,7 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>) {
           start: () => 'top top-=' + Math.abs(pinnedTop()),
           end: '+=150%',
           pin: true,
+          refreshPriority: 1,
           scrub: true,
           invalidateOnRefresh: true,
         },
