@@ -252,7 +252,7 @@ export default function AddPropertyPage() {
                     onChange={(event) => handlePhotoChange(index, event)}
                   />
                   {photos[index]
-                    ? <img className="property-photo-preview" src={photos[index]?.preview} alt={`معاينة صورة ${slot.label}`} />
+                    ? <img className="photo-corners property-photo-preview" src={photos[index]?.preview} alt={`معاينة صورة ${slot.label}`} />
                     : <span className="property-photo-placeholder"><ImagePlus size={24} aria-hidden="true" /></span>}
                   <span className="property-photo-copy">
                     <strong>{slot.label}</strong>

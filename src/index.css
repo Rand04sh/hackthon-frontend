@@ -73,3 +73,15 @@
     color: var(--color-text);
   }
 }
+
+:root { --photo-radius: 8px; }
+
+.photo-corners,
+.featured-track .property-image,
+.how-illustration,
+.type-art .art-arch,
+.type-art .art-scene,
+.type-row .mobile-type-thumb,
+.owners-sky {
+  border-radius: var(--photo-radius);
+}

@@ -74,7 +74,7 @@ export default function OwnerDashboard() {
           <div className="space-y-4">
             {properties.map((property) => (
               <article key={property.id} className="grid gap-5 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-[200px_1fr] sm:p-5">
-                <Link to={`/properties/${property.id}`} className="block overflow-hidden rounded-xl">
+                <Link to={`/properties/${property.id}`} className="photo-corners block overflow-hidden">
                   <img src={property.images[0]} alt={property.title} className="h-44 w-full object-cover" />
                 </Link>
                 <div className="flex flex-col justify-between gap-4">

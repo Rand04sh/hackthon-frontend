@@ -54,7 +54,7 @@ export default function PropertyCard({
   return (
     <article className="group overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
 
-      <div className="relative h-56 overflow-hidden bg-background sm:h-64">
+      <div className="photo-corners relative h-56 overflow-hidden bg-background sm:h-64">
 
         <img
           src={property.images[0]}

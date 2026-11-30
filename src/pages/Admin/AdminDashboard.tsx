@@ -333,7 +333,7 @@ export default function AdminDashboard() {
                 <div className="grid gap-5 xl:grid-cols-2">
                   {pendingProperties.map((property) => (
                     <article key={property.id} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-                      <img src={property.images[0]} alt={property.title} className="h-56 w-full object-cover" />
+                      <img src={property.images[0]} alt={property.title} className="photo-corners h-56 w-full object-cover" />
                       <div className="space-y-3 p-5">
                         <div className="flex items-start justify-between gap-3">
                           <div>

@@ -42,7 +42,7 @@ export default function PropertyDetailsPage() {
         <Link to="/search" className="mb-5 inline-flex text-sm font-bold text-primary">← العودة إلى البحث</Link>
         <article className="overflow-hidden rounded-2xl border border-border bg-surface">
           <div className="grid lg:grid-cols-[1.15fr_.85fr]">
-            <img src={property.images[0]} alt={property.title} className="h-72 w-full object-cover sm:h-96 lg:h-full" />
+            <img src={property.images[0]} alt={property.title} className="photo-corners h-72 w-full object-cover sm:h-96 lg:h-full" />
             <div className="p-6 sm:p-8">
               <span className="mb-3 inline-block rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">
                 {property.listingType === 'rent' ? 'للإيجار' : 'للبيع'}
