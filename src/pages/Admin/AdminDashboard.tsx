@@ -10,13 +10,27 @@ import {
   Menu,
   X,
   CalendarDays,
+  Check,
+  CircleAlert,
 } from 'lucide-react';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import DashboardStats from '../../components/admin/DashboardStats';
-import { mockProperties } from '../../services/mockProperties';
+import ThemeToggle from '../../components/common/ThemeToggle';
+import {
+  getAccounts,
+  getAllProperties,
+  getReports,
+  getSession,
+  resolvePropertyReport,
+  updateAccountStatus,
+  updateSavedPropertyStatus,
+  type LocalAccount,
+  type PropertyReport,
+} from '../../services/propertyStore';
+import type { Property } from '../../types/property';
 
 const navigation = [
   { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
@@ -34,8 +48,60 @@ export default function AdminDashboard() {
     useState<AdminSection>('overview');
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [rejectingPropertyId, setRejectingPropertyId] = useState<string | null>(null);
+  const [reports, setReports] = useState<PropertyReport[]>(getReports);
+  const [notice, setNotice] = useState('');
 
-  const [properties] = useState(mockProperties);
+  const [properties, setProperties] = useState<Property[]>(getAllProperties);
+  const pendingProperties = properties.filter(
+    (property) => property.status === 'pending',
+  );
+
+  function approveProperty(id: string) {
+    if (!updateSavedPropertyStatus(id, 'active')) return;
+    setProperties((current) => current.map((property) =>
+      property.id === id
+        ? { ...property, status: 'active', isVerified: true, updatedAt: new Date().toISOString().slice(0, 10) }
+        : property,
+    ));
+    setNotice('تمت الموافقة ونشر الإعلان.');
+  }
+
+  function rejectProperty(id: string, reason: string) {
+    if (reason.trim().length < 5) {
+      setNotice('اكتب سبباً واضحاً للرفض (5 أحرف على الأقل).');
+      return;
+    }
+    if (!updateSavedPropertyStatus(id, 'rejected', reason)) {
+      setNotice('تعذر رفض الإعلان. حاول مرة ثانية.');
+      return;
+    }
+    setProperties((current) => current.map((property) =>
+      property.id === id
+        ? { ...property, status: 'rejected', rejectionReason: reason.trim(), isVerified: false }
+        : property,
+    ));
+    setRejectingPropertyId(null);
+    setNotice('تم رفض الإعلان وإرسال السبب لصاحبه.');
+  }
+
+  function handleResolveReport(id: string) {
+    if (!resolvePropertyReport(id)) return;
+    setReports((current) => current.map((report) =>
+      report.id === id ? { ...report, status: 'resolved' } : report,
+    ));
+  }
+
+  const [accounts, setAccounts] = useState<LocalAccount[]>(getAccounts);
+  const currentAdminEmail = getSession()?.email;
+
+  function toggleAccountStatus(account: LocalAccount) {
+    const nextStatus = account.status === 'suspended' ? 'active' : 'suspended';
+    if (!updateAccountStatus(account.email, nextStatus)) return;
+    setAccounts((current) => current.map((item) =>
+      item.email === account.email ? { ...item, status: nextStatus } : item,
+    ));
+  }
 
   const currentSection = navigation.find(
     (item) => item.id === activeSection
@@ -164,6 +230,8 @@ export default function AdminDashboard() {
 
           <div className="flex items-center gap-3">
 
+            <ThemeToggle />
+
             <div className="hidden text-left sm:block">
               <p className="text-sm font-bold text-text">
                 مدير المنصة
@@ -185,7 +253,9 @@ export default function AdminDashboard() {
         {/* Section Content */}
         <main className="space-y-7 p-5 sm:p-8">
 
-          {activeSection === 'overview' ? (
+          {notice && <p role="status" className="rounded-xl bg-green-50 p-4 text-sm font-bold text-green-800">{notice}</p>}
+
+          {activeSection === 'overview' && (
             <>
 
               {/* Welcome Banner */}
@@ -243,20 +313,177 @@ export default function AdminDashboard() {
               </section>
 
             </>
-          ) : (
+          )}
 
-            <section className="rounded-2xl border border-border bg-surface p-7 shadow-sm">
-
-              <h2 className="text-2xl font-extrabold text-primary">
-                {currentSection?.label}
-              </h2>
-
-              <p className="mt-3 text-muted">
-                سيتم تجهيز محتوى هذا القسم في الخطوات القادمة.
-              </p>
-
+          {activeSection === 'verification' && (
+            <section className="space-y-5">
+              <div>
+                <h2 className="text-2xl font-extrabold text-primary">
+                  إعلانات بانتظار التحقق
+                </h2>
+                <p className="mt-2 text-sm text-muted">
+                  راجع تفاصيل الإعلان، تواصل مع صاحبه، ثم وافق على نشره.
+                </p>
+              </div>
+              {pendingProperties.length === 0 ? (
+                <div className="rounded-2xl border border-border bg-surface p-8 text-center text-muted">
+                  لا توجد إعلانات بانتظار المراجعة.
+                </div>
+              ) : (
+                <div className="grid gap-5 xl:grid-cols-2">
+                  {pendingProperties.map((property) => (
+                    <article key={property.id} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+                      <img src={property.images[0]} alt={property.title} className="h-56 w-full object-cover" />
+                      <div className="space-y-3 p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <h3 className="text-lg font-bold text-text">{property.title}</h3>
+                            <p className="text-sm text-muted">{property.neighborhood} · {property.city}</p>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">قيد التحقق</span>
+                        </div>
+                        <p className="text-sm leading-7 text-muted">{property.description}</p>
+                        <div className="rounded-xl bg-background p-4 text-sm">
+                          <p><strong>صاحب الإعلان:</strong> {property.owner.name}</p>
+                          <p className="mt-1"><strong>رقم التواصل:</strong> {property.owner.phone}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-3">
+                          <a
+                            href={`tel:${property.owner.phone}`}
+                            className="rounded-xl border border-primary px-4 py-2.5 text-sm font-bold text-primary"
+                          >
+                            اتصل بصاحب الإعلان
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => approveProperty(property.id)}
+                            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white"
+                          >
+                            تم التواصل والموافقة على النشر
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRejectingPropertyId(rejectingPropertyId === property.id ? null : property.id)}
+                            className="rounded-xl border border-red-300 px-4 py-2.5 text-sm font-bold text-red-700"
+                          >
+                            رفض الإعلان
+                          </button>
+                        </div>
+                        {rejectingPropertyId === property.id && (
+                          <form
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              const reason = String(new FormData(event.currentTarget).get('reason') ?? '');
+                              rejectProperty(property.id, reason);
+                            }}
+                            className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4"
+                          >
+                            <label className="block">
+                              <span className="mb-2 block text-sm font-bold text-red-900">سبب رفض الإعلان</span>
+                              <textarea name="reason" minLength={5} maxLength={500} required rows={3} className="w-full rounded-lg border border-red-200 bg-white p-3 text-gray-900" placeholder="وضح لصاحب الإعلان ما الذي يحتاج إلى تعديل..." />
+                            </label>
+                            <button type="submit" className="rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white">تأكيد الرفض وإرسال السبب</button>
+                          </form>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
             </section>
+          )}
 
+          {activeSection === 'properties' && (
+            <section className="space-y-4">
+              <div>
+                <h2 className="text-2xl font-extrabold text-primary">كل العقارات</h2>
+                <p className="mt-2 text-sm text-muted">الإعلانات المنشورة والمعلقة والمرفوضة والمتوقفة.</p>
+              </div>
+              {properties.map((property) => (
+                <article key={property.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
+                  <div>
+                    <h3 className="font-bold text-text">{property.title}</h3>
+                    <p className="mt-1 text-sm text-muted">{property.owner.name} · {property.neighborhood}</p>
+                    {property.rejectionReason && <p className="mt-2 text-sm text-red-700">سبب الرفض: {property.rejectionReason}</p>}
+                  </div>
+                  <span className="rounded-full bg-background px-3 py-1 text-xs font-bold text-text">
+                    {property.status === 'active' ? 'منشور' : property.status === 'pending' ? 'قيد التحقق' : property.status === 'rejected' ? 'مرفوض' : property.status === 'unavailable' ? 'متوقف' : 'منتهي'}
+                  </span>
+                </article>
+              ))}
+            </section>
+          )}
+
+          {activeSection === 'users' && (
+            <section className="space-y-4">
+              <div>
+                <h2 className="text-2xl font-extrabold text-primary">المستخدمون</h2>
+                <p className="mt-2 text-sm text-muted">{accounts.length} حساب مسجل في بيانات هذا المتصفح التجريبية.</p>
+              </div>
+              {accounts.length ? (
+                <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+                  <table className="w-full min-w-[560px] text-right text-sm">
+                    <thead className="bg-background text-muted"><tr><th className="p-4">الاسم</th><th className="p-4">البريد الإلكتروني</th><th className="p-4">نوع الحساب</th><th className="p-4">الحالة</th><th className="p-4">إجراء</th></tr></thead>
+                    <tbody>
+                      {accounts.map((account) => (
+                        <tr key={account.email} className="border-t border-border">
+                          <td className="p-4 font-bold text-text">{account.name}</td>
+                          <td className="p-4 text-muted">{account.email}</td>
+                          <td className="p-4 text-muted">{account.role === 'owner' ? 'صاحب منزل' : account.role === 'admin' ? 'إدارة' : 'باحث'}</td>
+                          <td className="p-4 text-muted">{account.status === 'suspended' ? 'موقوف' : 'نشط'}</td>
+                          <td className="p-4">
+                            <button
+                              type="button"
+                              disabled={account.email === currentAdminEmail}
+                              onClick={() => toggleAccountStatus(account)}
+                              className="rounded-lg border border-border px-3 py-2 text-xs font-bold text-text disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              {account.status === 'suspended' ? 'إعادة تفعيل' : 'إيقاف الحساب'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <EmptyState>ما في حسابات مسجلة لسا.</EmptyState>}
+            </section>
+          )}
+
+          {activeSection === 'reports' && (
+            <section className="space-y-4">
+              <div>
+                <h2 className="text-2xl font-extrabold text-primary">بلاغات العقارات</h2>
+                <p className="mt-2 text-sm text-muted">راجع البلاغات المرسلة من الباحثين واتخذ الإجراء المناسب.</p>
+              </div>
+              {reports.length ? reports.map((report) => (
+                <article key={report.id} className="rounded-2xl border border-border bg-surface p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-text">{report.propertyTitle}</h3>
+                      <p className="mt-1 text-sm text-muted">من {report.reporterName} · {report.reporterEmail}</p>
+                    </div>
+                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${report.status === 'open' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`}>
+                      {report.status === 'open' ? 'مفتوح' : 'تمت المعالجة'}
+                    </span>
+                  </div>
+                  <p className="mt-3 rounded-xl bg-background p-3 text-sm leading-7 text-text">{report.reason}</p>
+                  {report.status === 'open' && (
+                    <button type="button" onClick={() => handleResolveReport(report.id)} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white">
+                      <Check size={16} /> وضع علامة تمت المعالجة
+                    </button>
+                  )}
+                </article>
+              )) : <EmptyState><CircleAlert className="mx-auto mb-2" />ما في بلاغات جديدة.</EmptyState>}
+            </section>
+          )}
+
+          {activeSection === 'settings' && (
+            <section className="rounded-2xl border border-border bg-surface p-6">
+              <h2 className="text-2xl font-extrabold text-primary">إعدادات المنصة</h2>
+              <p className="mt-3 leading-7 text-muted">واجهة العرض التجريبية تستخدم بيانات هذا المتصفح فقط. التعليقات والتقييمات تظهر مباشرة، بينما الإعلانات الجديدة تحتاج موافقة الإدارة قبل النشر.</p>
+              <p className="mt-3 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">قبل الإطلاق، يجب أن يفرض الخادم صلاحيات المدير، مراجعة الإعلانات، وإدارة البلاغات. حماية مسارات الواجهة وحدها ليست حماية أمنية.</p>
+            </section>
           )}
 
         </main>
@@ -265,4 +492,8 @@ export default function AdminDashboard() {
 
     </div>
   );
+}
+
+function EmptyState({ children }: { children: ReactNode }) {
+  return <div className="rounded-2xl border border-border bg-surface p-8 text-center text-muted">{children}</div>;
 }

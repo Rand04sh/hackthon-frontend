@@ -1,59 +1,57 @@
-
-import { lazy, Suspense } from 'react';
-import { Navigate, Routes, Route, Link } from 'react-router-dom';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import HomePage from '../pages/Home/HomePage';
 import LoginPage from '../pages/Auth/LoginPage';
 import SignUpPage from '../pages/Auth/SignUpPage';
 import SearchPage from '../pages/Search/SearchPage';
-import AdminDashboard from '../pages/Admin/AdminDashboard';
+import { getSession } from '../services/propertyStore';
 
+const AdminDashboard = lazy(() => import('../pages/Admin/AdminDashboard'));
+const OwnerDashboard = lazy(() => import('../pages/Owner/OwnerDashboard'));
+const EditPropertyPage = lazy(() => import('../pages/Owner/EditPropertyPage'));
+const FavoritesPage = lazy(() => import('../pages/Seeker/FavoritesPage'));
+const SavedSearchesPage = lazy(() => import('../pages/Seeker/SavedSearchesPage'));
+const AccountPage = lazy(() => import('../pages/Account/AccountPage'));
+const PropertyDetailsPage = lazy(() => import('../pages/Properties/PropertyDetailsPage'));
 const AddPropertyPage = lazy(() => import('../pages/AddProperty/AddPropertyPage'));
 
-function Placeholder({ title }: { title: string }) {
-  return (
-    <main className="min-h-screen bg-background flex flex-col items-center justify-center gap-6 p-6">
-      <h1 className="text-4xl font-bold text-primary">
-        {title}
-      </h1>
-
-      <Link
-        to="/"
-        className="bg-primary text-white px-6 py-3 rounded-xl"
-      >
-        العودة للرئيسية
-      </Link>
-    </main>
-  );
+function RequireRole({ role, children }: { role: 'owner' | 'seeker' | 'admin'; children: ReactNode }) {
+  const session = getSession();
+  if (session?.role === role) return children;
+  if (!session) {
+    return <Navigate to={role === 'owner' ? '/signup?role=owner' : '/login'} replace />;
+  }
+  return <Navigate to={session.role === 'owner' ? '/my-properties' : session.role === 'admin' ? '/admin' : '/search'} replace />;
 }
 
 export default function AppRoutes() {
   return (
+    <Suspense fallback={<p role="status" className="p-6 text-center text-muted">جارٍ تحميل الصفحة...</p>}>
     <Routes>
       <Route path="/" element={<HomePage />} />
-
       <Route path="/search" element={<SearchPage />} />
-
-      <Route path="/properties/:id" element={<Placeholder title="تفاصيل العقار" />} />
-
+      <Route path="/properties/:id" element={<PropertyDetailsPage />} />
       <Route
         path="/add-property"
         element={(
-          <Suspense fallback={<p role="status">جارٍ تحميل نموذج العقار...</p>}>
-            <AddPropertyPage />
-          </Suspense>
+          <RequireRole role="owner">
+            <Suspense fallback={<p role="status">جارٍ تحميل نموذج العقار...</p>}>
+              <AddPropertyPage />
+            </Suspense>
+          </RequireRole>
         )}
       />
-
-      <Route path="/my-properties" element={<Placeholder title="إعلاناتي" />} />
-
+      <Route path="/my-properties" element={<RequireRole role="owner"><OwnerDashboard /></RequireRole>} />
+      <Route path="/my-properties/:id/edit" element={<RequireRole role="owner"><EditPropertyPage /></RequireRole>} />
+      <Route path="/favorites" element={<RequireRole role="seeker"><FavoritesPage /></RequireRole>} />
+      <Route path="/saved-searches" element={<RequireRole role="seeker"><SavedSearchesPage /></RequireRole>} />
+      <Route path="/account" element={<AccountPage />} />
       <Route path="/login" element={<LoginPage />} />
-
       <Route path="/signup" element={<SignUpPage />} />
       <Route path="/register" element={<Navigate to="/signup" replace />} />
-
-      <Route path="/admin" element={<AdminDashboard />} />
-
+      <Route path="/admin" element={<RequireRole role="admin"><AdminDashboard /></RequireRole>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

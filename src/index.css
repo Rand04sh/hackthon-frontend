@@ -6,24 +6,24 @@
 
 @theme inline {
   /* Brand Colors */
-  --color-primary: #641020;
-  --color-primary-hover: #4D0C18;
-  --color-secondary: #C99B50;
-  --color-secondary-hover: #B4873E;
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-secondary: var(--color-secondary);
+  --color-secondary-hover: var(--color-secondary-hover);
 
   /* Background Colors */
-  --color-background: #F4EDE2;
-  --color-surface: #FFFFFF;
-  --color-border: #E5D9C9;
+  --color-background: var(--color-background);
+  --color-surface: var(--color-surface);
+  --color-border: var(--color-border);
 
   /* Text Colors */
-  --color-text: #291E18;
+  --color-text: var(--color-text);
   --color-muted: var(--color-text-muted);
 
   /* Status Colors */
-  --color-success: #287A50;
-  --color-error: #B42318;
-  --color-warning: #D97706;
+  --color-success: var(--color-success);
+  --color-error: var(--color-error);
+  --color-warning: var(--color-warning);
 
   /* Typography */
   --font-heading: var(--font-head);

@@ -26,6 +26,11 @@
 
 html[data-theme='dark'] .theme-toggle {
   box-shadow: 0 5px 18px rgba(0, 0, 0, 0.32);
+  color: var(--color-secondary);
+}
+
+html[data-theme='dark'] .theme-toggle:hover {
+  color: var(--color-text);
 }
 
 @media (prefers-reduced-motion: reduce) {

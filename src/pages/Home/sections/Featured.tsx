@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { mockProperties } from '../../../services/mockProperties';
+import { getAllProperties } from '../../../services/propertyStore';
 import HomePropertyCard from './HomePropertyCard';
 
 export default function Featured() {
@@ -15,7 +15,9 @@ export default function Featured() {
       </div>
       <div className="featured-viewport">
         <div className="featured-track">
-          {mockProperties.map((property, index) => (
+          {getAllProperties()
+            .filter((property) => property.status === 'active')
+            .map((property, index) => (
             <HomePropertyCard key={property.id} property={property} index={index} />
           ))}
         </div>

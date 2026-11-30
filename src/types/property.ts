@@ -5,10 +5,11 @@ export type ListingType = 'rent' | 'sale';
 export type PropertyStatus =
   | 'active'
   | 'pending'
+  | 'rejected'
   | 'expired'
   | 'unavailable';
 
-export type Currency = 'SYP';
+export type Currency = 'SYP' | 'USD';
 
 export interface PropertyFeatures {
   solarPower: boolean;
@@ -52,6 +53,7 @@ export interface Property {
   owner: PropertyOwner;
 
   status: PropertyStatus;
+  rejectionReason?: string;
   isVerified: boolean;
 
   createdAt: string;

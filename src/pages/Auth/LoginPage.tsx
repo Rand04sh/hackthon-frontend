@@ -1,13 +1,25 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import AuthShell from './AuthShell';
+import { loginAccount } from '../../services/propertyStore';
 
 export default function LoginPage() {
   const [notice, setNotice] = useState('');
+  const navigate = useNavigate();
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice('تسجيل الدخول غير متاح حالياً؛ سيتم تفعيله بعد ربط الخدمة.');
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get('email') ?? '');
+    const password = String(formData.get('password') ?? '');
+    const session = loginAccount(email, password);
+
+    if (!session) {
+      setNotice('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
+      return;
+    }
+
+    navigate(session.role === 'owner' ? '/my-properties' : session.role === 'admin' ? '/admin' : '/search');
   }
 
   return (

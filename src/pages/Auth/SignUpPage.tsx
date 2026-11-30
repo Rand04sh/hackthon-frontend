@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Home, Search } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthShell from './AuthShell';
+import { createLocalSession, registerAccount } from '../../services/propertyStore';
 
 export default function SignUpPage() {
   const navigate = useNavigate();
@@ -19,12 +20,18 @@ export default function SignUpPage() {
       return;
     }
 
-    if (accountType === 'owner') {
-      navigate('/add-property');
+    const account = registerAccount({
+      name: String(formData.get('name') ?? ''),
+      email: String(formData.get('email') ?? ''),
+      password: String(formData.get('password') ?? ''),
+      role: accountType,
+    });
+    if (!account) {
+      setNotice('هذا البريد مسجل من قبل. سجّل الدخول أو استخدم بريداً آخر.');
       return;
     }
-
-    setNotice('إنشاء الحساب غير متاح حالياً قبل ربط الخدمة.');
+    createLocalSession(account.name, account.email, account.role);
+    navigate(account.role === 'owner' ? '/add-property' : '/search');
   }
 
   return (

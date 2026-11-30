@@ -10,21 +10,46 @@ import {
   ShieldCheck,
   Clock3,
   Building2,
+  Heart,
 } from 'lucide-react';
 
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import type { Property } from '../../types/property';
+import { getFavoriteIds, getSession, toggleFavorite } from '../../services/propertyStore';
 
 interface PropertyCardProps {
   property: Property;
+  onFavoriteChange?: (isFavorite: boolean) => void;
 }
 
 export default function PropertyCard({
   property,
+  onFavoriteChange,
 }: PropertyCardProps) {
+  const navigate = useNavigate();
+  const [isFavorite, setIsFavorite] = useState(() => getFavoriteIds().includes(property.id));
+  const [favoriteNotice, setFavoriteNotice] = useState('');
   const formattedPrice = new Intl.NumberFormat('en-US').format(
     property.price
   );
+
+  function handleFavorite() {
+    const session = getSession();
+    if (!session) {
+      navigate('/signup?role=seeker');
+      return;
+    }
+    if (session.role !== 'seeker') {
+      setFavoriteNotice('المفضلة متاحة لحساب الباحث.');
+      return;
+    }
+    if (toggleFavorite(property.id)) {
+      const next = !isFavorite;
+      setIsFavorite(next);
+      onFavoriteChange?.(next);
+    }
+  }
 
   return (
     <article className="group overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
@@ -51,12 +76,24 @@ export default function PropertyCard({
           </span>
         )}
 
+        <button
+          type="button"
+          onClick={handleFavorite}
+          aria-label={isFavorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
+          aria-pressed={isFavorite}
+          className="absolute left-3 top-14 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-primary shadow-sm transition hover:scale-105"
+        >
+          <Heart size={20} fill={isFavorite ? 'currentColor' : 'none'} />
+        </button>
+
         <div className="absolute bottom-4 right-4 flex items-center gap-1.5 text-sm font-medium text-white">
           <MapPin size={16} />
           {property.city} - {property.neighborhood}
         </div>
 
       </div>
+
+      {favoriteNotice && <p role="status" className="px-5 pt-3 text-xs text-muted">{favoriteNotice}</p>}
 
       <div className="space-y-4 p-5">
 
@@ -149,7 +186,7 @@ export default function PropertyCard({
               </span>
 
               <span className="text-sm">
-                ل.س
+                {property.currency === 'USD' ? 'USD' : 'ل.س'}
               </span>
 
             </div>

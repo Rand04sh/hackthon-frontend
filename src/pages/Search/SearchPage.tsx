@@ -1,13 +1,16 @@
 
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { MapPin, SearchX, ArrowUpDown } from 'lucide-react';
+import { MapPin, SearchX, ArrowUpDown, Bookmark } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 import PropertyCard from '../../components/property/PropertyCard';
 import SearchBar from '../../components/search/SearchBar';
 import FilterPanel from '../../components/search/FilterPanel';
+import InnerPageHeader from '../../components/layout/InnerPageHeader';
+import SmartSearchAssistant from '../../components/search/SmartSearchAssistant';
 
-import { mockProperties } from '../../services/mockProperties';
+import { getAllProperties, getSession, saveSearch } from '../../services/propertyStore';
 
 import type {
   ListingType,
@@ -22,7 +25,9 @@ import {
 
 export default function SearchPage() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [query, setQuery] = useState(() => searchParams.get('query') ?? '');
+  const [saveNotice, setSaveNotice] = useState('');
 
   const [listingType, setListingType] = useState<ListingType | 'all'>(() => {
     const value = searchParams.get('listingType');
@@ -38,18 +43,30 @@ export default function SearchPage() {
 
   const [filters, setFilters] = useState<PropertyFilters>(() => {
     const neighborhood = searchParams.get('neighborhood');
+    const featureKeys: PropertyFilters['features'] = [
+      'solarPower', 'waterWell', 'furnished', 'elevator',
+      'nearUniversity', 'nearTransportation', 'internet',
+    ];
     return {
       ...defaultFilters,
       neighborhood: neighborhood === 'الدعتور' || neighborhood === 'الزقزقانية'
         ? neighborhood
         : 'all',
+      minPrice: searchParams.get('minPrice') ?? '',
+      maxPrice: searchParams.get('maxPrice') ?? '',
+      minArea: searchParams.get('minArea') ?? '',
+      minBedrooms: searchParams.get('minBedrooms') ?? '',
+      features: searchParams.getAll('feature').filter(
+        (feature): feature is PropertyFilters['features'][number] =>
+          featureKeys.includes(feature as PropertyFilters['features'][number]),
+      ),
     };
   });
 
   const [sort, setSort] =
     useState<PropertySort>('newest');
 
-  const filteredProperties = mockProperties.filter((property) => {
+  const filteredProperties = getAllProperties().filter((property) => {
     const searchText = query.trim().toLowerCase();
 
     const matchesQuery = [
@@ -143,10 +160,33 @@ export default function SearchPage() {
     setSort('newest');
   }
 
+  function handleSaveSearch() {
+    const session = getSession();
+    if (!session) {
+      navigate('/signup?role=seeker');
+      return;
+    }
+    if (session.role !== 'seeker') {
+      setSaveNotice('حفظ البحث متاح لحساب الباحث.');
+      return;
+    }
+    const name = query.trim()
+      || (filters.neighborhood !== 'all' ? `عقارات ${filters.neighborhood}` : 'بحث عقارات جديد');
+    if (saveSearch({ name, query, listingType, propertyType, filters })) {
+      setSaveNotice('تم حفظ البحث بحسابك.');
+    } else {
+      setSaveNotice('تعذر حفظ البحث. حاول تسجيل الدخول مرة ثانية.');
+    }
+  }
+
   return (
     <main className="min-h-screen bg-background">
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+        <InnerPageHeader />
+
+        <SmartSearchAssistant />
 
         {/* Page Heading */}
         <header className="mb-7">
@@ -224,6 +264,15 @@ export default function SearchPage() {
 
           </div>
 
+          <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleSaveSearch}
+            className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-bold text-primary hover:border-primary"
+          >
+            <Bookmark size={17} /> حفظ البحث
+          </button>
+
           {/* Sorting */}
           <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2">
 
@@ -257,8 +306,10 @@ export default function SearchPage() {
             </select>
 
           </div>
+          </div>
 
         </div>
+        {saveNotice && <p role="status" className="mb-4 text-sm text-muted">{saveNotice}</p>}
 
         {/* Properties Grid */}
         {sortedProperties.length > 0 ? (

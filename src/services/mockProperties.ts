@@ -198,3 +198,42 @@ export const mockProperties: Property[] = [
     lastConfirmedAt: '2026-11-27',
   },
 ];
+
+mockProperties.push(
+  {
+    ...mockProperties[0],
+    id: 'demo-published',
+    title: 'شقة عائلية تجريبية منشورة',
+    description: 'إعلان تجريبي منشور لمعاينة ظهور العقارات المعتمدة في البحث.',
+    neighborhood: 'الدعتور',
+    address: 'حي الدعتور',
+    status: 'active',
+    isVerified: true,
+    owner: {
+      id: 'demo-published-owner',
+      name: 'مالك تجريبي',
+      phone: '0000000000',
+    },
+    createdAt: '2026-11-29',
+    updatedAt: '2026-11-29',
+    lastConfirmedAt: '2026-11-29',
+  },
+  {
+    ...mockProperties[1],
+    id: 'demo-pending',
+    title: 'سكن طلابي تجريبي قيد التحقق',
+    description: 'إعلان تجريبي بانتظار مراجعة الإدارة والتواصل مع صاحب الإعلان.',
+    neighborhood: 'الزقزقانية',
+    address: 'حي الزقزقانية',
+    status: 'pending',
+    isVerified: false,
+    owner: {
+      id: 'demo-pending-owner',
+      name: 'مالك تجريبي',
+      phone: '0000000000',
+    },
+    createdAt: '2026-11-29',
+    updatedAt: '2026-11-29',
+    lastConfirmedAt: null,
+  },
+);

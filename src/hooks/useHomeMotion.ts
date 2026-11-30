@@ -15,13 +15,12 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>) {
     }, (ctx) => {
       const { motion, desktop } = ctx.conditions as { motion: boolean; desktop: boolean };
       if (!motion) {
-        // no animation: show the window already open so the photo is visible
         gsap.set('.shutter--left', { rotateY: -105 });
         gsap.set('.shutter--right', { rotateY: 105 });
         return;
       }
-      gsap.fromTo('.shutter--left', { rotateY: 0 }, { rotateY: -35, duration: 1.2, delay: 0.3 });
-      gsap.fromTo('.shutter--right', { rotateY: 0 }, { rotateY: 35, duration: 1.2, delay: 0.3 });
+      gsap.fromTo('.shutter--left', { rotateY: 0 }, { rotateY: -60, duration: 1.2, delay: 0.3 });
+      gsap.fromTo('.shutter--right', { rotateY: 0 }, { rotateY: 60, duration: 1.2, delay: 0.3 });
       if (!desktop) {
         gsap.to('.shutter--left', { rotateY: -105, duration: 1, delay: 1.5 });
         gsap.to('.shutter--right', { rotateY: 105, duration: 1, delay: 1.5 });
@@ -47,8 +46,8 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>) {
       const tl = gsap.timeline({
         scrollTrigger: { trigger: '.hero-stage', start: 'top top', end: '+=120%', pin: true, scrub: 0.6, invalidateOnRefresh: true },
       });
-      tl.fromTo('.shutter--left', { rotateY: -35 }, { rotateY: -158, ease: 'none', immediateRender: false, duration: 0.45 }, 0)
-        .fromTo('.shutter--right', { rotateY: 35 }, { rotateY: 158, ease: 'none', immediateRender: false, duration: 0.45 }, 0)
+      tl.fromTo('.shutter--left', { rotateY: -60 }, { rotateY: -158, ease: 'none', immediateRender: false, duration: 0.45 }, 0)
+        .fromTo('.shutter--right', { rotateY: 60 }, { rotateY: 158, ease: 'none', immediateRender: false, duration: 0.45 }, 0)
         .set(visual, { zIndex: 5, transformOrigin: () => `${origin().x}px ${origin().y}px` }, 0.45)
         .to('.hero-copy, .hero-bottom, .visual-note, .visual-index', { autoAlpha: 0, duration: 0.2 }, 0.45)
         .to(visual, {

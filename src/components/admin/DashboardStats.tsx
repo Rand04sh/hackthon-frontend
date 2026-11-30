@@ -6,6 +6,7 @@ import {
   Clock3,
   Users,
   CalendarX,
+  CircleX,
 } from 'lucide-react';
 
 import type { Property } from '../../types/property';
@@ -75,6 +76,16 @@ export default function DashboardStats({
       color: 'text-error',
       background: 'bg-error/10',
       description: 'إعلانات انتهت صلاحيتها',
+    },
+    {
+      label: 'الإعلانات المرفوضة',
+      value: properties.filter(
+        (property) => property.status === 'rejected'
+      ).length,
+      icon: CircleX,
+      color: 'text-error',
+      background: 'bg-error/10',
+      description: 'بانتظار تعديل صاحب الإعلان',
     },
   ];
 

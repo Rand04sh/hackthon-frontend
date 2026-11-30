@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ArrowLeft, ImagePlus, MapPin } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../../components/common/ThemeToggle';
 import { useTheme } from '../../app/theme';
 import LocationPicker, { type PropertyLocation } from './LocationPicker';
+import { getSession, saveProperty } from '../../services/propertyStore';
+import type { Property } from '../../types/property';
 import './add-property.css';
 
 const photoSlots = [
@@ -18,10 +20,11 @@ type SelectedPhoto = {
   preview: string;
 };
 
-const regions = ['الزقزقانية', 'الدعتور', 'مشروع الزراعة', 'الصليبة', 'الرمل الجنوبي', 'أخرى'];
+const regions = ['الزقزقانية', 'الدعتور'];
 const amenities = ['شرفة', 'مصعد', 'موقف سيارة', 'مفروش', 'تدفئة', 'حديقة'];
 
 export default function AddPropertyPage() {
+  const navigate = useNavigate();
   const { theme } = useTheme();
   const [offerType, setOfferType] = useState('');
   const [photos, setPhotos] = useState<Array<SelectedPhoto | null>>(() => Array(photoSlots.length).fill(null));
@@ -55,8 +58,55 @@ export default function AddPropertyPage() {
       setNotice('حدد موقع العقار على الخريطة قبل متابعة الإعلان.');
       return;
     }
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const session = getSession();
+    const offerTypeValue = String(formData.get('transactionType') ?? 'rent');
+    const propertyTypeValue = String(formData.get('propertyType') ?? 'family');
+    const amenitiesValues = formData.getAll('amenities').map(String);
+    const id = `local-${Date.now()}`;
+    const property: Property = {
+      id,
+      title: String(formData.get('title') ?? 'عقار جديد'),
+      description: String(formData.get('description') ?? ''),
+      propertyType: propertyTypeValue === 'student' ? 'student' : 'family',
+      listingType: offerTypeValue === 'sale' ? 'sale' : 'rent',
+      city: 'اللاذقية',
+      neighborhood: String(formData.get('region') ?? 'الدعتور'),
+      address: String(formData.get('address') ?? ''),
+      price: Number(formData.get('price') ?? 0),
+      currency: String(formData.get('currency')) === 'USD' ? 'USD' : 'SYP',
+      area: Number(formData.get('area') ?? 0),
+      bedrooms: Number(formData.get('bedrooms') ?? 0),
+      bathrooms: Number(formData.get('bathrooms') ?? 0),
+      floor: Number(String(formData.get('floor') ?? '0').replace(/\D/g, '') || 0),
+      images: [
+        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1000',
+        'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1000',
+      ],
+      features: {
+        solarPower: false,
+        waterWell: false,
+        furnished: amenitiesValues.includes('مفروش'),
+        elevator: amenitiesValues.includes('مصعد'),
+        nearUniversity: propertyTypeValue === 'student',
+        nearTransportation: false,
+        internet: false,
+      },
+      owner: {
+        id: session?.email ?? 'local-owner',
+        name: session?.name ?? 'مالك عقار',
+        phone: String(formData.get('phone') ?? ''),
+      },
+      status: 'pending',
+      isVerified: false,
+      createdAt: new Date().toISOString().slice(0, 10),
+      updatedAt: new Date().toISOString().slice(0, 10),
+      lastConfirmedAt: null,
+    };
 
-    setNotice('النموذج جاهز، لكن حفظ الإعلان غير متاح قبل ربط خدمة العقارات.');
+    saveProperty(property);
+    navigate('/my-properties');
   }
 
   return (
@@ -81,7 +131,7 @@ export default function AddPropertyPage() {
         </header>
 
         <p className="property-demo-note" role="note">
-          هذه واجهة تجريبية؛ لن تُحفظ بيانات العقار أو الصور حتى يتم ربط خدمة الحفظ.
+          تُحفظ تفاصيل الإعلان محلياً للعرض التجريبي فقط. الصور المختارة للمعاينة ولا تُرفع قبل ربط الباك.
         </p>
 
         <form className="property-form" onSubmit={handleSubmit}>
@@ -102,11 +152,8 @@ export default function AddPropertyPage() {
                 <span>نوع العقار</span>
                 <select name="propertyType" defaultValue="" required>
                   <option value="" disabled>اختر نوع العقار</option>
-                  <option value="apartment">شقة</option>
-                  <option value="house">بيت عربي</option>
-                  <option value="villa">منزل مستقل</option>
-                  <option value="office">مكتب</option>
-                  <option value="land">أرض</option>
+                  <option value="student">سكن طلابي</option>
+                  <option value="family">سكن عائلي</option>
                 </select>
               </label>
               <label className="property-field">
