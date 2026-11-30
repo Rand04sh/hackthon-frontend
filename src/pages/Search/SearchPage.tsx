@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MapPin, SearchX, ArrowUpDown, Bookmark } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -23,11 +23,15 @@ import {
   type PropertySort,
 } from '../../types/filters';
 
+const resultsPerPage = 3;
+
 export default function SearchPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [query, setQuery] = useState(() => searchParams.get('query') ?? '');
   const [saveNotice, setSaveNotice] = useState('');
+  const [page, setPage] = useState(1);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
 
   const [listingType, setListingType] = useState<ListingType | 'all'>(() => {
     const value = searchParams.get('listingType');
@@ -144,6 +148,18 @@ export default function SearchPage() {
     }
   });
 
+  const pageCount = Math.ceil(sortedProperties.length / resultsPerPage);
+  const currentPage = Math.min(page, Math.max(1, pageCount));
+  const resultOffset = (currentPage - 1) * resultsPerPage;
+  const pageProperties = sortedProperties.slice(resultOffset, resultOffset + resultsPerPage);
+  const firstPageNumber = Math.max(1, Math.min(currentPage - 2, pageCount - 4));
+  const pageNumbers = Array.from({ length: Math.min(5, pageCount) }, (_, index) => firstPageNumber + index);
+
+  function goToPage(nextPage: number) {
+    setPage(nextPage);
+    resultsHeading.current?.focus();
+  }
+
   const activeFiltersCount =
     Number(filters.neighborhood !== 'all') +
     Number(filters.minPrice !== '') +
@@ -158,6 +174,7 @@ export default function SearchPage() {
     setPropertyType('all');
     setFilters({ ...defaultFilters });
     setSort('newest');
+    setPage(1);
   }
 
   function handleSaveSearch() {
@@ -209,11 +226,11 @@ export default function SearchPage() {
         {/* Search Bar */}
         <SearchBar
           query={query}
-          onQueryChange={setQuery}
+          onQueryChange={(value) => { setQuery(value); setPage(1); }}
           listingType={listingType}
-          onListingTypeChange={setListingType}
+          onListingTypeChange={(value) => { setListingType(value); setPage(1); }}
           propertyType={propertyType}
-          onPropertyTypeChange={setPropertyType}
+          onPropertyTypeChange={(value) => { setPropertyType(value); setPage(1); }}
           onFilterClick={() => setShowFilters(!showFilters)}
         />
 
@@ -223,7 +240,7 @@ export default function SearchPage() {
 
             <FilterPanel
               filters={filters}
-              onChange={setFilters}
+              onChange={(value) => { setFilters(value); setPage(1); }}
               onClose={() => setShowFilters(false)}
             />
 
@@ -240,7 +257,7 @@ export default function SearchPage() {
 
             <button
               type="button"
-              onClick={() => setFilters({ ...defaultFilters })}
+              onClick={() => { setFilters({ ...defaultFilters }); setPage(1); }}
               className="text-sm font-medium text-primary underline"
             >
               إزالة الفلاتر
@@ -254,12 +271,14 @@ export default function SearchPage() {
 
           <div>
 
-            <h2 className="text-xl font-bold text-text">
+            <h2 ref={resultsHeading} tabIndex={-1} className="scroll-mt-4 text-xl font-bold text-text">
               العقارات المتاحة
             </h2>
 
             <p className="mt-1 text-sm text-muted">
-              تم العثور على {sortedProperties.length} عقار
+              {pageCount > 1
+                ? `عرض ${resultOffset + 1}–${resultOffset + pageProperties.length} من ${sortedProperties.length} عقار`
+                : `تم العثور على ${sortedProperties.length} عقار`}
             </p>
 
           </div>
@@ -284,9 +303,10 @@ export default function SearchPage() {
             <select
               aria-label="ترتيب نتائج البحث"
               value={sort}
-              onChange={(event) =>
-                setSort(event.target.value as PropertySort)
-              }
+              onChange={(event) => {
+                setSort(event.target.value as PropertySort);
+                setPage(1);
+              }}
               className="bg-transparent text-sm font-medium text-text outline-none"
             >
               <option value="newest">الأحدث أولاً</option>
@@ -316,7 +336,7 @@ export default function SearchPage() {
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
 
-            {sortedProperties.map((property) => (
+            {pageProperties.map((property) => (
               <PropertyCard
                 key={property.id}
                 property={property}
@@ -354,6 +374,26 @@ export default function SearchPage() {
 
           </div>
 
+        )}
+
+        {pageCount > 1 && (
+          <nav aria-label="صفحات نتائج البحث" className="mt-8 flex flex-wrap items-center justify-center gap-2">
+            <button type="button" disabled={currentPage === 1} onClick={() => goToPage(currentPage - 1)}
+              className="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm font-bold text-primary disabled:opacity-45">
+              السابق
+            </button>
+            {pageNumbers.map((number) => (
+              <button key={number} type="button" aria-label={`الصفحة ${number}`}
+                aria-current={number === currentPage ? 'page' : undefined} onClick={() => goToPage(number)}
+                className="min-h-10 min-w-10 rounded-lg border border-border bg-surface px-2 text-sm font-bold text-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-white">
+                {number}
+              </button>
+            ))}
+            <button type="button" disabled={currentPage === pageCount} onClick={() => goToPage(currentPage + 1)}
+              className="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm font-bold text-primary disabled:opacity-45">
+              التالي
+            </button>
+          </nav>
         )}
 
       </div>
