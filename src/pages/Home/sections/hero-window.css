@@ -1,18 +1,23 @@
 .hero-stage .window-frame {
-  --window-inset: clamp(5px, 1vw, 12px);
+  --window-inset: clamp(5px, 1vw, 11px);
+  --frame-wood:
+    repeating-linear-gradient(91deg, #25150e17 0 1px, transparent 2px 9px, #d4aa7e12 10px 11px, transparent 12px 17px),
+    linear-gradient(135deg, #967153, #77543b 38%, #5b3b29 76%, #805d45);
   width: min(100%, 34vw, 460px, 66svh);
   height: auto;
   min-height: 0;
   aspect-ratio: 1;
-  border: clamp(8px, 1.12vw, 15px) solid #72472f;
-  border-radius: .18rem;
-  background: linear-gradient(135deg, #c2936d, #9b6646 27%, #72452f 72%, #9c6948);
-  box-shadow: inset 0 0 0 2px #edc59990, 0 18px 40px #34201745;
+  padding: 0;
+  border: clamp(8px, 1.12vw, 15px) solid #654632;
+  border-radius: 3px;
+  background: var(--frame-wood);
+  box-shadow: inset 0 1px 2px #e1bc9166, inset 0 0 0 3px #422c20, 0 18px 35px -15px #34201780;
 }
 
 .hero-stage .window-sky {
   inset: var(--window-inset);
   border-radius: 1px;
+  background: transparent;
 }
 
 .hero-stage .hero-window-photo {
@@ -24,29 +29,74 @@
 }
 
 .hero-stage .window-sky::before {
-  background: linear-gradient(120deg, #fff5e025, transparent 40%);
-  box-shadow: inset 0 0 0 2px #492b2280, inset 0 0 12px #35201870;
+  background: linear-gradient(180deg, #3a2b241a, transparent 22%);
+  box-shadow: inset 0 0 0 1px #33221670, inset 0 0 9px #231b1650;
 }
 
 .hero-stage .shutter {
   top: var(--window-inset);
   bottom: var(--window-inset);
   width: calc(50% - var(--window-inset));
+  display: block;
+  padding: 0;
+  border: clamp(6px, 1vw, 13px) solid #78553b;
+  border-top-color: #8f6b4d;
+  border-bottom-color: #5e3e2b;
   border-radius: 1px;
-  background:
-    repeating-linear-gradient(92deg, #4a250f30 0 1px, transparent 2px 9px),
-    linear-gradient(100deg, #70452f, #a97550 45%, #74472f);
+  background: none;
+  box-shadow: inset 0 0 0 1px #30221c9c, 0 3px 7px #26171060;
 }
 
 .hero-stage .shutter--left { left: var(--window-inset); }
 .hero-stage .shutter--right { right: var(--window-inset); }
 
+.hero-stage .window-sash-glass {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #d7d1bd49;
+  background:
+    linear-gradient(155deg, #fffaf044, transparent 35%),
+    linear-gradient(100deg, #30404d32, #e9eef01a 65%, #283d481b);
+  box-shadow: inset 0 0 7px #2f251c38;
+}
+
+.hero-stage .window-sash-handle {
+  position: absolute;
+  z-index: 1;
+  top: 53%;
+  width: clamp(4px, .46vw, 7px);
+  height: clamp(14px, 2vw, 26px);
+  border: 1px solid #574931;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #84683f, #d4bc85 45%, #74603f);
+  box-shadow: 1px 2px 3px #2a1d15a0;
+}
+
+.hero-stage .shutter--left .window-sash-handle { right: -5px; }
+.hero-stage .shutter--right .window-sash-handle { left: -5px; }
+
+.hero-stage .window-hinge {
+  position: absolute;
+  width: 4px;
+  height: clamp(12px, 1.6vw, 21px);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #433c33, #a39478 52%, #585041);
+  box-shadow: 0 1px 2px #281c16b0;
+}
+
+.hero-stage .window-hinge--top { top: 12%; }
+.hero-stage .window-hinge--bottom { bottom: 12%; }
+.hero-stage .shutter--left .window-hinge { left: -7px; }
+.hero-stage .shutter--right .window-hinge { right: -7px; }
+
 .hero-stage .window-sill {
-  left: -5%;
-  right: -5%;
-  height: clamp(8px, 1.2vw, 16px);
-  bottom: -17px;
-  background: linear-gradient(#cf9f72, #a4704d 35%, #70452e 45%, #4e2d21);
+  left: -4%;
+  right: -4%;
+  height: clamp(7px, 1.1vw, 13px);
+  bottom: -13px;
+  border-radius: 1px;
+  background: linear-gradient(#ac8869, #8a6547 36%, #5b3d2d 45%, #523528);
+  box-shadow: 0 4px 7px #2f1b1555;
 }
 
 @media (max-width: 900px) {
@@ -68,10 +118,6 @@
     linear-gradient(to left, var(--color-bg) 10%, transparent 85%),
     url('../../../assets/home/city-coast.jpg') center 48% / cover;
   opacity: .22;
-}
-
-.hero-stage .window-sky {
-  background: transparent;
 }
 
 .hero-stage .hero-bottom {
