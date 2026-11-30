@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { mockProperties } from '../../../services/mockProperties';
-import { homeImage } from '../../../utils/homeImage';
+import unfurnishedRoom from '../../../assets/properties/unfurnished-room.jpg';
 
 const steps = [
   { n: '01', title: 'دوّر', text: 'حدّد المنطقة ونوع العقار، أو اكتب شو عم تدور عليه بطريقتك.', label: 'البحث بيبلّش من احتياجك' },
@@ -9,8 +9,8 @@ const steps = [
 ];
 
 const photos = [
-  homeImage('hero-window') ?? mockProperties[0].images[0],
-  mockProperties[0].images[0],
+  mockProperties[2].images[0],
+  unfurnishedRoom,
   mockProperties[1].images[0],
 ];
 

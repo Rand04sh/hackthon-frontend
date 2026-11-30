@@ -21,40 +21,44 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>) {
       }
       gsap.fromTo('.shutter--left', { rotateY: 0 }, { rotateY: -60, duration: 1.2, delay: 0.3 });
       gsap.fromTo('.shutter--right', { rotateY: 0 }, { rotateY: 60, duration: 1.2, delay: 0.3 });
-      if (!desktop) {
-        gsap.to('.shutter--left', { rotateY: -105, duration: 1, delay: 1.5 });
-        gsap.to('.shutter--right', { rotateY: 105, duration: 1, delay: 1.5 });
-        return;
-      }
-      const q = <T extends HTMLElement>(s: string) => scope.current!.querySelector<T>(s)!;
-      const visual = q('.hero-visual');
-      const sky = q('.window-sky');
-      // offsetLeft/Top are not affected by transforms, so these stay correct on refresh
-      const rect = () => {
-        const frame = q('.window-frame');
-        const stage = q('.hero-stage').getBoundingClientRect();
-        const v = visual.getBoundingClientRect();
-        const left = v.left - Number(gsap.getProperty(visual, 'x')) + frame.offsetLeft + frame.clientLeft + sky.offsetLeft;
-        const top = v.top - stage.top - Number(gsap.getProperty(visual, 'y')) + frame.offsetTop + frame.clientTop + sky.offsetTop;
-        return { left, top, w: sky.offsetWidth, h: sky.offsetHeight };
-      };
-      const scale = () => { const r = rect(); return Math.max(innerWidth / r.w, innerHeight / (r.h - r.w / 2)) * 1.04; };
-      const origin = () => {
-        const r = rect(); const v = visual.getBoundingClientRect(); const s = q('.hero-stage').getBoundingClientRect();
-        return { x: r.left + r.w / 2 - v.left, y: r.top + (r.w / 2 + r.h) / 2 - (v.top - s.top) };
-      };
+      const stage = scope.current?.querySelector<HTMLElement>('.hero-stage');
+      const visual = stage?.querySelector<HTMLElement>('.hero-visual');
+      const photo = visual?.querySelector<HTMLImageElement>('.hero-window-photo');
+
+      const frame = visual?.querySelector<HTMLElement>('.window-frame');
+      const sky = frame?.querySelector<HTMLElement>('.window-sky');
+      if (!stage || !visual || !frame || !sky) return;
+
+      const center = () => ({
+        x: frame.offsetLeft + frame.clientLeft + sky.offsetLeft + sky.offsetWidth / 2,
+        y: frame.offsetTop + frame.clientTop + sky.offsetTop + sky.offsetHeight / 2,
+      });
+
+      const pinnedTop = () => desktop ? 0 : Math.min(0, window.innerHeight * .46 - visual.offsetTop - center().y);
       const tl = gsap.timeline({
-        scrollTrigger: { trigger: '.hero-stage', start: 'top top', end: '+=120%', pin: true, scrub: 0.6, invalidateOnRefresh: true },
+        scrollTrigger: {
+          trigger: stage,
+          start: () => 'top top-=' + Math.abs(pinnedTop()),
+          end: '+=150%',
+          pin: true,
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
       });
       tl.fromTo('.shutter--left', { rotateY: -60 }, { rotateY: -158, ease: 'none', immediateRender: false, duration: 0.45 }, 0)
         .fromTo('.shutter--right', { rotateY: 60 }, { rotateY: 158, ease: 'none', immediateRender: false, duration: 0.45 }, 0)
-        .set(visual, { zIndex: 5, transformOrigin: () => `${origin().x}px ${origin().y}px` }, 0.45)
+        .set(visual, { zIndex: 5, transformOrigin: () => `${center().x}px ${center().y}px` }, 0.45)
         .to('.hero-copy, .hero-bottom, .visual-note, .visual-index', { autoAlpha: 0, duration: 0.2 }, 0.45)
         .to(visual, {
-          x: () => innerWidth / 2 - (rect().left + rect().w / 2),
-          y: () => innerHeight / 2 - (rect().top + (rect().w / 2 + rect().h) / 2),
-          scale, ease: 'power1.inOut', duration: 0.55,
+          x: () => stage.clientWidth / 2 - visual.offsetLeft - center().x,
+          y: () => window.innerHeight / 2 - pinnedTop() - visual.offsetTop - center().y,
+          scale: () => Math.max(stage.clientWidth / sky.offsetWidth, window.innerHeight / sky.offsetHeight) * 1.06,
+          ease: 'power1.inOut', duration: 1.05,
         }, 0.45);
-    });
+      if (photo) {
+        tl.to(photo, { scale: 1.25, transformOrigin: 'center 43%', ease: 'power1.inOut', duration: 1.05 }, 0.45);
+      }
+    }, scope.current ?? undefined);
+    return () => mm.revert();
   }, { scope });
 }

@@ -1,3 +1,5 @@
+export const latakiaCenter: [latitude: number, longitude: number] = [35.531, 35.79];
+
 export type PropertyType = 'student' | 'family';
 
 export type ListingType = 'rent' | 'sale';
@@ -18,6 +20,7 @@ export interface PropertyFeatures {
   elevator: boolean;
   nearUniversity: boolean;
   nearTransportation: boolean;
+  transportProvided?: boolean;
   internet: boolean;
 }
 
@@ -38,6 +41,8 @@ export interface Property {
   city: string;
   neighborhood: string;
   address: string;
+  location?: [latitude: number, longitude: number];
+  availableFrom?: string;
 
   price: number;
   currency: Currency;

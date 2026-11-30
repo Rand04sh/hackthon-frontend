@@ -5,7 +5,9 @@ import ThemeToggle from '../../components/common/ThemeToggle';
 import { useTheme } from '../../app/theme';
 import LocationPicker, { type PropertyLocation } from './LocationPicker';
 import { getSession, saveProperty } from '../../services/propertyStore';
+import { removeOwnershipDocument, saveOwnershipDocument } from '../../services/ownershipDocuments';
 import type { Property } from '../../types/property';
+import modernLivingRoom from '../../assets/properties/modern-living-room.jpg';
 import './add-property.css';
 
 const photoSlots = [
@@ -21,7 +23,8 @@ type SelectedPhoto = {
 };
 
 const regions = ['الزقزقانية', 'الدعتور'];
-const amenities = ['شرفة', 'مصعد', 'موقف سيارة', 'مفروش', 'تدفئة', 'حديقة'];
+const amenities = ['شرفة', 'مصعد', 'موقف سيارة', 'مفروش', 'تدفئة', 'حديقة',
+  'طاقة شمسية', 'مواصلات مؤمّنة', 'قريب من الجامعة'];
 
 export default function AddPropertyPage() {
   const navigate = useNavigate();
@@ -30,6 +33,7 @@ export default function AddPropertyPage() {
   const [photos, setPhotos] = useState<Array<SelectedPhoto | null>>(() => Array(photoSlots.length).fill(null));
   const [location, setLocation] = useState<PropertyLocation | null>(null);
   const [notice, setNotice] = useState('');
+  const [saving, setSaving] = useState(false);
   const previewUrls = useRef<Array<string | null>>([]);
 
   useEffect(() => () => {
@@ -52,8 +56,9 @@ export default function AddPropertyPage() {
     ));
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     if (!location) {
       setNotice('حدد موقع العقار على الخريطة قبل متابعة الإعلان.');
       return;
@@ -64,7 +69,7 @@ export default function AddPropertyPage() {
     const offerTypeValue = String(formData.get('transactionType') ?? 'rent');
     const propertyTypeValue = String(formData.get('propertyType') ?? 'family');
     const amenitiesValues = formData.getAll('amenities').map(String);
-    const id = `local-${Date.now()}`;
+    const id = 'local-' + crypto.randomUUID();
     const property: Property = {
       id,
       title: String(formData.get('title') ?? 'عقار جديد'),
@@ -74,23 +79,23 @@ export default function AddPropertyPage() {
       city: 'اللاذقية',
       neighborhood: String(formData.get('region') ?? 'الدعتور'),
       address: String(formData.get('address') ?? ''),
+      location,
+      availableFrom: String(formData.get('availableFrom') ?? '') || undefined,
       price: Number(formData.get('price') ?? 0),
       currency: String(formData.get('currency')) === 'USD' ? 'USD' : 'SYP',
       area: Number(formData.get('area') ?? 0),
       bedrooms: Number(formData.get('bedrooms') ?? 0),
       bathrooms: Number(formData.get('bathrooms') ?? 0),
       floor: Number(String(formData.get('floor') ?? '0').replace(/\D/g, '') || 0),
-      images: [
-        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1000',
-        'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1000',
-      ],
+      images: [modernLivingRoom],
       features: {
-        solarPower: false,
+        solarPower: amenitiesValues.includes('طاقة شمسية'),
         waterWell: false,
         furnished: amenitiesValues.includes('مفروش'),
         elevator: amenitiesValues.includes('مصعد'),
-        nearUniversity: propertyTypeValue === 'student',
+        nearUniversity: amenitiesValues.includes('قريب من الجامعة'),
         nearTransportation: false,
+        transportProvided: amenitiesValues.includes('مواصلات مؤمّنة'),
         internet: false,
       },
       owner: {
@@ -105,7 +110,27 @@ export default function AddPropertyPage() {
       lastConfirmedAt: null,
     };
 
-    saveProperty(property);
+    const ownershipDocument = formData.get('ownershipDocument');
+    let documentSaved = false;
+    setSaving(true);
+    setNotice('');
+    try {
+      if (ownershipDocument instanceof File && ownershipDocument.name) {
+        const saved = await saveOwnershipDocument(id, ownershipDocument);
+        if (!saved) {
+          setNotice('وثيقة الملكية لازم تكون PDF أو JPG أو PNG بحجم ٥ ميغابايت أو أقل.');
+          return;
+        }
+        documentSaved = true;
+      }
+      saveProperty(property);
+    } catch {
+      if (documentSaved) await removeOwnershipDocument(id).catch(() => undefined);
+      setNotice('تعذّر حفظ الإعلان أو وثيقته. جرّب مرة تانية.');
+      return;
+    } finally {
+      setSaving(false);
+    }
     navigate('/my-properties');
   }
 
@@ -184,6 +209,10 @@ export default function AddPropertyPage() {
                 <span>الشارع أو أقرب معلم</span>
                 <input name="address" type="text" placeholder="اسم الشارع أو معلم قريب" required />
               </label>
+              <label className="property-field">
+                <span>سيكون متوفراً بتاريخ (اختياري)</span>
+                <input name="availableFrom" type="date" />
+              </label>
             </div>
           </section>
 
@@ -252,7 +281,7 @@ export default function AddPropertyPage() {
                     onChange={(event) => handlePhotoChange(index, event)}
                   />
                   {photos[index]
-                    ? <img className="property-photo-preview" src={photos[index]?.preview} alt={`معاينة صورة ${slot.label}`} />
+                    ? <img className="photo-corners property-photo-preview" src={photos[index]?.preview} alt={`معاينة صورة ${slot.label}`} />
                     : <span className="property-photo-placeholder"><ImagePlus size={24} aria-hidden="true" /></span>}
                   <span className="property-photo-copy">
                     <strong>{slot.label}</strong>
@@ -278,8 +307,6 @@ export default function AddPropertyPage() {
                 ? <span>الموقع المحدد: {location[0].toFixed(5)}, {location[1].toFixed(5)}</span>
                 : <span>لم يتم تحديد موقع بعد</span>}
             </div>
-            <input type="hidden" name="latitude" value={location?.[0] ?? ''} />
-            <input type="hidden" name="longitude" value={location?.[1] ?? ''} />
           </section>
 
           <section className="property-form-card">
@@ -319,10 +346,23 @@ export default function AddPropertyPage() {
             </div>
           </section>
 
+          <section className="property-form-card">
+            <div className="property-section-heading">
+              <span>06</span>
+              <div>
+                <h2>وثيقة إثبات الملكية</h2>
+              </div>
+            </div>
+            <label className="property-field">
+              <span>أرفق ملف PDF أو صورة JPG أو PNG (حتى ٥ ميغابايت)</span>
+              <input name="ownershipDocument" type="file" accept=".pdf,.jpg,.jpeg,.png" disabled={saving} />
+            </label>
+          </section>
+
           {notice && <p className="property-form-notice" role="status">{notice}</p>}
           <div className="property-form-submit">
             <p>راجع المعلومات قبل متابعة الإعلان.</p>
-            <button type="submit" className="button button--primary">معاينة الإعلان <ArrowLeft size={18} /></button>
+            <button type="submit" className="button button--primary" disabled={saving}>{saving ? 'عم يتم الحفظ…' : 'معاينة الإعلان'} <ArrowLeft size={18} /></button>
           </div>
         </form>
       </div>

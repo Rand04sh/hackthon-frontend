@@ -53,6 +53,7 @@ export default function LoginPage() {
             required
           />
         </div>
+        <Link to="/forgot-password" className="justify-self-start text-sm font-bold text-primary underline">نسيت كلمة المرور؟</Link>
         <button type="submit" className="auth-submit">دخول إلى حسابي <span aria-hidden="true">←</span></button>
         {notice && <p className="auth-notice" role="status">{notice}</p>}
       </form>

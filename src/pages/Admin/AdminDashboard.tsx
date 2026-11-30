@@ -333,7 +333,7 @@ export default function AdminDashboard() {
                 <div className="grid gap-5 xl:grid-cols-2">
                   {pendingProperties.map((property) => (
                     <article key={property.id} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-                      <img src={property.images[0]} alt={property.title} className="h-56 w-full object-cover" />
+                      <img src={property.images[0]} alt={property.title} className="photo-corners h-56 w-full object-cover" />
                       <div className="space-y-3 p-5">
                         <div className="flex items-start justify-between gap-3">
                           <div>
@@ -348,6 +348,7 @@ export default function AdminDashboard() {
                           <p className="mt-1"><strong>رقم التواصل:</strong> {property.owner.phone}</p>
                         </div>
                         <div className="flex flex-wrap gap-3">
+                          <Link to={`/properties/${property.id}#ownership-documents`} className="rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-primary">وثيقة إثبات الملكية</Link>
                           <a
                             href={`tel:${property.owner.phone}`}
                             className="rounded-xl border border-primary px-4 py-2.5 text-sm font-bold text-primary"
@@ -403,6 +404,7 @@ export default function AdminDashboard() {
                 <article key={property.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
                   <div>
                     <h3 className="font-bold text-text">{property.title}</h3>
+                    <Link to={`/properties/${property.id}#ownership-documents`} className="text-sm font-bold text-primary underline">وثيقة إثبات الملكية</Link>
                     <p className="mt-1 text-sm text-muted">{property.owner.name} · {property.neighborhood}</p>
                     {property.rejectionReason && <p className="mt-2 text-sm text-red-700">سبب الرفض: {property.rejectionReason}</p>}
                   </div>

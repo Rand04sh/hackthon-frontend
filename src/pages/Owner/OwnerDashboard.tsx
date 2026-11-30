@@ -74,7 +74,7 @@ export default function OwnerDashboard() {
           <div className="space-y-4">
             {properties.map((property) => (
               <article key={property.id} className="grid gap-5 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-[200px_1fr] sm:p-5">
-                <Link to={`/properties/${property.id}`} className="block overflow-hidden rounded-xl">
+                <Link to={`/properties/${property.id}`} className="photo-corners block overflow-hidden">
                   <img src={property.images[0]} alt={property.title} className="h-44 w-full object-cover" />
                 </Link>
                 <div className="flex flex-col justify-between gap-4">
@@ -98,6 +98,7 @@ export default function OwnerDashboard() {
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <Link to={`/properties/${property.id}#ownership-documents`} className="inline-flex items-center rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-text hover:border-primary">إثبات الملكية</Link>
                     <Link to={`/my-properties/${property.id}/edit`} className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-text hover:border-primary">
                       <Pencil size={16} /> تعديل التفاصيل
                     </Link>

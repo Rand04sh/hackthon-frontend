@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import HomePage from '../pages/Home/HomePage';
 import LoginPage from '../pages/Auth/LoginPage';
+import ForgotPasswordPage from '../pages/Auth/ForgotPasswordPage';
 import SignUpPage from '../pages/Auth/SignUpPage';
 import SearchPage from '../pages/Search/SearchPage';
 import { getSession } from '../services/propertyStore';
@@ -47,6 +48,7 @@ export default function AppRoutes() {
       <Route path="/saved-searches" element={<RequireRole role="seeker"><SavedSearchesPage /></RequireRole>} />
       <Route path="/account" element={<AccountPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/signup" element={<SignUpPage />} />
       <Route path="/register" element={<Navigate to="/signup" replace />} />
       <Route path="/admin" element={<RequireRole role="admin"><AdminDashboard /></RequireRole>} />
