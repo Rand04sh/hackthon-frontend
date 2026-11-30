@@ -1,5 +1,5 @@
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MapPin, SearchX, ArrowUpDown, Bookmark } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -10,7 +10,13 @@ import FilterPanel from '../../components/search/FilterPanel';
 import InnerPageHeader from '../../components/layout/InnerPageHeader';
 import SmartSearchAssistant from '../../components/search/SmartSearchAssistant';
 
-import { getAllProperties, getSession, saveSearch } from '../../services/propertyStore';
+import {
+  getSession,
+  isSeekerCapable,
+  saveSearch,
+  searchProperties,
+} from '../../services/propertyStore';
+import type { Property } from '../../types/property';
 
 import type {
   ListingType,
@@ -23,7 +29,7 @@ import {
   type PropertySort,
 } from '../../types/filters';
 
-const resultsPerPage = 3;
+const resultsPerPage = 9;
 
 export default function SearchPage() {
   const [searchParams] = useSearchParams();
@@ -70,88 +76,51 @@ export default function SearchPage() {
   const [sort, setSort] =
     useState<PropertySort>('newest');
 
-  const filteredProperties = getAllProperties().filter((property) => {
-    const searchText = query.trim().toLowerCase();
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-    const matchesQuery = [
-      property.title,
-      property.description,
-      property.neighborhood,
-      property.city,
-    ].some((value) =>
-      value.toLowerCase().includes(searchText)
-    );
+  useEffect(() => {
+    let active = true;
+    searchProperties({
+      q: query,
+      listingType,
+      propertyType,
+      neighborhood: filters.neighborhood,
+      minPrice: filters.minPrice,
+      maxPrice: filters.maxPrice,
+      minArea: filters.minArea,
+      minBedrooms: filters.minBedrooms,
+      features: filters.features,
+      sort,
+      page,
+      limit: resultsPerPage,
+    })
+      .then((response) => {
+        if (!active) return;
+        setProperties(response.data);
+        setTotal(response.meta?.total ?? response.data.length);
+        setLoadError('');
+      })
+      .catch(() => {
+        if (!active) return;
+        setProperties([]);
+        setTotal(0);
+        setLoadError('تعذر تحميل العقارات. تأكد من تشغيل الباك إند وحاول مرة ثانية.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [query, listingType, propertyType, filters, sort, page]);
 
-    const matchesListing =
-      listingType === 'all' ||
-      property.listingType === listingType;
-
-    const matchesProperty =
-      propertyType === 'all' ||
-      property.propertyType === propertyType;
-
-    const matchesNeighborhood =
-      filters.neighborhood === 'all' ||
-      property.neighborhood === filters.neighborhood;
-
-    const matchesMinPrice =
-      filters.minPrice === '' ||
-      property.price >= Number(filters.minPrice);
-
-    const matchesMaxPrice =
-      filters.maxPrice === '' ||
-      property.price <= Number(filters.maxPrice);
-
-    const matchesArea =
-      filters.minArea === '' ||
-      property.area >= Number(filters.minArea);
-
-    const matchesBedrooms =
-      filters.minBedrooms === '' ||
-      property.bedrooms >= Number(filters.minBedrooms);
-
-    const matchesFeatures = filters.features.every(
-      (feature) => property.features[feature]
-    );
-
-    return (
-      property.status === 'active' &&
-      matchesQuery &&
-      matchesListing &&
-      matchesProperty &&
-      matchesNeighborhood &&
-      matchesMinPrice &&
-      matchesMaxPrice &&
-      matchesArea &&
-      matchesBedrooms &&
-      matchesFeatures
-    );
-  });
-
-  const sortedProperties = [...filteredProperties].sort((a, b) => {
-    switch (sort) {
-      case 'price-asc':
-        return a.price - b.price;
-
-      case 'price-desc':
-        return b.price - a.price;
-
-      case 'area-desc':
-        return b.area - a.area;
-
-      case 'newest':
-      default:
-        return (
-          new Date(b.createdAt).getTime() -
-          new Date(a.createdAt).getTime()
-        );
-    }
-  });
-
-  const pageCount = Math.ceil(sortedProperties.length / resultsPerPage);
-  const currentPage = Math.min(page, Math.max(1, pageCount));
+  const pageCount = Math.max(1, Math.ceil(total / resultsPerPage));
+  const currentPage = Math.min(page, pageCount);
+  const pageProperties = properties;
   const resultOffset = (currentPage - 1) * resultsPerPage;
-  const pageProperties = sortedProperties.slice(resultOffset, resultOffset + resultsPerPage);
   const firstPageNumber = Math.max(1, Math.min(currentPage - 2, pageCount - 4));
   const pageNumbers = Array.from({ length: Math.min(5, pageCount) }, (_, index) => firstPageNumber + index);
 
@@ -177,23 +146,20 @@ export default function SearchPage() {
     setPage(1);
   }
 
-  function handleSaveSearch() {
+  async function handleSaveSearch() {
     const session = getSession();
     if (!session) {
       navigate('/signup?role=seeker');
       return;
     }
-    if (session.role !== 'seeker') {
+    if (!isSeekerCapable(session)) {
       setSaveNotice('حفظ البحث متاح لحساب الباحث.');
       return;
     }
     const name = query.trim()
       || (filters.neighborhood !== 'all' ? `عقارات ${filters.neighborhood}` : 'بحث عقارات جديد');
-    if (saveSearch({ name, query, listingType, propertyType, filters })) {
-      setSaveNotice('تم حفظ البحث بحسابك.');
-    } else {
-      setSaveNotice('تعذر حفظ البحث. حاول تسجيل الدخول مرة ثانية.');
-    }
+    const saved = await saveSearch({ name, query, listingType, propertyType, filters });
+    setSaveNotice(saved ? 'تم حفظ البحث بحسابك.' : 'تعذر حفظ البحث. حاول تسجيل الدخول مرة ثانية.');
   }
 
   return (
@@ -276,9 +242,11 @@ export default function SearchPage() {
             </h2>
 
             <p className="mt-1 text-sm text-muted">
-              {pageCount > 1
-                ? `عرض ${resultOffset + 1}–${resultOffset + pageProperties.length} من ${sortedProperties.length} عقار`
-                : `تم العثور على ${sortedProperties.length} عقار`}
+              {loading
+                ? 'جارٍ تحميل العقارات…'
+                : pageCount > 1
+                  ? `عرض ${resultOffset + 1}–${resultOffset + pageProperties.length} من ${total} عقار`
+                  : `تم العثور على ${total} عقار`}
             </p>
 
           </div>
@@ -332,7 +300,32 @@ export default function SearchPage() {
         {saveNotice && <p role="status" className="mb-4 text-sm text-muted">{saveNotice}</p>}
 
         {/* Properties Grid */}
-        {sortedProperties.length > 0 ? (
+        {loadError ? (
+
+          <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-surface px-6 py-16 text-center">
+
+            <div className="rounded-full bg-background p-6">
+              <SearchX
+                size={48}
+                className="text-secondary"
+              />
+            </div>
+
+            <h3 className="text-xl font-bold text-text">
+              تعذر تحميل العقارات
+            </h3>
+
+            <p className="text-muted">
+              {loadError}
+            </p>
+
+          </div>
+
+        ) : loading ? (
+
+          <p className="py-16 text-center text-muted">جارٍ تحميل العقارات…</p>
+
+        ) : pageProperties.length > 0 ? (
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
 

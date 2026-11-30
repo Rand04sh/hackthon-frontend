@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { mockProperties } from '../../../services/mockProperties';
+import blueLivingRoom from '../../../assets/properties/blue-living-room.jpg';
+import neighborhoodView from '../../../assets/properties/neighborhood-view.jpg';
 import unfurnishedRoom from '../../../assets/properties/unfurnished-room.jpg';
 
 const steps = [
@@ -9,9 +10,9 @@ const steps = [
 ];
 
 const photos = [
-  mockProperties[2].images[0],
+  neighborhoodView,
   unfurnishedRoom,
-  mockProperties[1].images[0],
+  blueLivingRoom,
 ];
 
 export default function HowItWorks() {

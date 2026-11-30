@@ -2,36 +2,59 @@ import { useState, type FormEvent } from 'react';
 import { Home, Search } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthShell from './AuthShell';
-import { createLocalSession, registerAccount } from '../../services/propertyStore';
+import { becomeOwner, registerAccount } from '../../services/propertyStore';
+import { ApiError } from '../../services/apiClient';
 
 export default function SignUpPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [notice, setNotice] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [accountType, setAccountType] = useState<'seeker' | 'owner'>(() =>
     searchParams.get('role') === 'owner' ? 'owner' : 'seeker',
   );
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     const formData = new FormData(event.currentTarget);
     if (formData.get('password') !== formData.get('confirm-password')) {
       setNotice('كلمتا المرور غير متطابقتين.');
       return;
     }
 
-    const account = registerAccount({
-      name: String(formData.get('name') ?? ''),
-      email: String(formData.get('email') ?? ''),
-      password: String(formData.get('password') ?? ''),
-      role: accountType,
-    });
-    if (!account) {
-      setNotice('هذا البريد مسجل من قبل. سجّل الدخول أو استخدم بريداً آخر.');
-      return;
+    setSubmitting(true);
+    setNotice('');
+    try {
+      // Registration always creates a seeker; owner access is granted only
+      // afterwards through the dedicated upgrade endpoint.
+      await registerAccount({
+        name: String(formData.get('name') ?? ''),
+        email: String(formData.get('email') ?? ''),
+        password: String(formData.get('password') ?? ''),
+        role: 'seeker',
+      });
+      if (accountType === 'owner') {
+        try {
+          await becomeOwner();
+          navigate('/add-property');
+        } catch {
+          navigate('/account?upgrade=failed');
+        }
+        return;
+      }
+      navigate('/search');
+    } catch (error) {
+      setNotice(
+        error instanceof ApiError && error.status === 409
+          ? 'هذا البريد مسجل من قبل. سجّل الدخول أو استخدم بريداً آخر.'
+          : error instanceof ApiError && error.status === 400
+            ? error.message
+            : 'تعذر الاتصال بالخادم. تأكد من تشغيل الباك إند وحاول مرة ثانية.',
+      );
+    } finally {
+      setSubmitting(false);
     }
-    createLocalSession(account.name, account.email, account.role);
-    navigate(account.role === 'owner' ? '/add-property' : '/search');
   }
 
   return (
@@ -124,7 +147,7 @@ export default function SignUpPage() {
             required
           />
         </div>
-        <button type="submit" className="auth-submit">إنشاء حسابي <span aria-hidden="true">←</span></button>
+        <button type="submit" className="auth-submit" disabled={submitting}>{submitting ? 'جارٍ إنشاء الحساب…' : 'إنشاء حسابي'} <span aria-hidden="true">←</span></button>
         {notice && <p className="auth-notice" role="status">{notice}</p>}
       </form>
       <p className="auth-switch">عندك حساب بالفعل؟ <Link to="/login">سجّل الدخول</Link></p>

@@ -14,19 +14,22 @@ import {
   CircleAlert,
 } from 'lucide-react';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import DashboardStats from '../../components/admin/DashboardStats';
 import ThemeToggle from '../../components/common/ThemeToggle';
 import {
+  approvePropertyVerification,
   getAccounts,
-  getAllProperties,
+  getAdminStats,
+  getMyProperties,
   getReports,
   getSession,
+  rejectPropertyVerification,
   resolvePropertyReport,
   updateAccountStatus,
-  updateSavedPropertyStatus,
+  type AdminStats,
   type LocalAccount,
   type PropertyReport,
 } from '../../services/propertyStore';
@@ -49,57 +52,87 @@ export default function AdminDashboard() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [rejectingPropertyId, setRejectingPropertyId] = useState<string | null>(null);
-  const [reports, setReports] = useState<PropertyReport[]>(getReports);
+  const [reports, setReports] = useState<PropertyReport[]>([]);
   const [notice, setNotice] = useState('');
+  const [loadError, setLoadError] = useState('');
 
-  const [properties, setProperties] = useState<Property[]>(getAllProperties);
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [accounts, setAccounts] = useState<LocalAccount[]>([]);
   const pendingProperties = properties.filter(
     (property) => property.status === 'pending',
   );
 
-  function approveProperty(id: string) {
-    if (!updateSavedPropertyStatus(id, 'active')) return;
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      getMyProperties({ limit: 100 }),
+      getReports().catch(() => [] as PropertyReport[]),
+      getAccounts().catch(() => [] as LocalAccount[]),
+      getAdminStats().catch(() => null),
+    ])
+      .then(([propertyPage, reportList, accountList, adminStats]) => {
+        if (!active) return;
+        setProperties(propertyPage.data);
+        setReports(reportList);
+        setAccounts(accountList);
+        setStats(adminStats);
+      })
+      .catch(() => {
+        if (active) setLoadError('تعذر تحميل بيانات لوحة الإدارة. تأكد من تشغيل الباك إند وحاول مرة ثانية.');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function refreshProperty(id: string, updated: Property) {
     setProperties((current) => current.map((property) =>
-      property.id === id
-        ? { ...property, status: 'active', isVerified: true, updatedAt: new Date().toISOString().slice(0, 10) }
-        : property,
+      property.id === id ? { ...property, ...updated } : property,
     ));
-    setNotice('تمت الموافقة ونشر الإعلان.');
   }
 
-  function rejectProperty(id: string, reason: string) {
+  async function approveProperty(id: string) {
+    try {
+      const updated = await approvePropertyVerification(id);
+      refreshProperty(id, updated);
+      setNotice('تمت الموافقة ونشر الإعلان.');
+    } catch {
+      setNotice('تعذر اعتماد الإعلان. حاول مرة ثانية.');
+    }
+  }
+
+  async function rejectProperty(id: string, reason: string) {
     if (reason.trim().length < 5) {
       setNotice('اكتب سبباً واضحاً للرفض (5 أحرف على الأقل).');
       return;
     }
-    if (!updateSavedPropertyStatus(id, 'rejected', reason)) {
+    try {
+      const updated = await rejectPropertyVerification(id, reason.trim());
+      refreshProperty(id, updated);
+      setRejectingPropertyId(null);
+      setNotice('تم رفض الإعلان وإرسال السبب لصاحبه.');
+    } catch {
       setNotice('تعذر رفض الإعلان. حاول مرة ثانية.');
-      return;
     }
-    setProperties((current) => current.map((property) =>
-      property.id === id
-        ? { ...property, status: 'rejected', rejectionReason: reason.trim(), isVerified: false }
-        : property,
-    ));
-    setRejectingPropertyId(null);
-    setNotice('تم رفض الإعلان وإرسال السبب لصاحبه.');
   }
 
-  function handleResolveReport(id: string) {
-    if (!resolvePropertyReport(id)) return;
+  async function handleResolveReport(id: string) {
+    const resolved = await resolvePropertyReport(id);
+    if (!resolved) return;
     setReports((current) => current.map((report) =>
       report.id === id ? { ...report, status: 'resolved' } : report,
     ));
   }
 
-  const [accounts, setAccounts] = useState<LocalAccount[]>(getAccounts);
   const currentAdminEmail = getSession()?.email;
 
-  function toggleAccountStatus(account: LocalAccount) {
+  async function toggleAccountStatus(account: LocalAccount) {
     const nextStatus = account.status === 'suspended' ? 'active' : 'suspended';
-    if (!updateAccountStatus(account.email, nextStatus)) return;
+    const updated = await updateAccountStatus(account.id, nextStatus);
+    if (!updated) return;
     setAccounts((current) => current.map((item) =>
-      item.email === account.email ? { ...item, status: nextStatus } : item,
+      item.id === account.id ? { ...item, status: nextStatus } : item,
     ));
   }
 
@@ -254,6 +287,7 @@ export default function AdminDashboard() {
         <main className="space-y-7 p-5 sm:p-8">
 
           {notice && <p role="status" className="rounded-xl bg-green-50 p-4 text-sm font-bold text-green-800">{notice}</p>}
+          {loadError && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-bold text-red-800">{loadError}</p>}
 
           {activeSection === 'overview' && (
             <>
@@ -308,7 +342,7 @@ export default function AdminDashboard() {
                   </p>
                 </div>
 
-                <DashboardStats properties={properties} />
+                {stats && <DashboardStats stats={stats} />}
 
               </section>
 

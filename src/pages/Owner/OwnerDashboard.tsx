@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { Building2, CircleCheck, Clock3, Plus, Pencil, Pause, RotateCcw } from 'lucide-react';
 import InnerPageHeader from '../../components/layout/InnerPageHeader';
-import { getSavedProperties, getSession, updateSavedPropertyStatus } from '../../services/propertyStore';
+import {
+  getMyProperties,
+  setPropertyAvailability,
+} from '../../services/propertyStore';
 import type { Property, PropertyStatus } from '../../types/property';
 
 const statusLabels: Record<PropertyStatus, string> = {
@@ -24,22 +27,44 @@ const statusStyles: Record<PropertyStatus, string> = {
 
 export default function OwnerDashboard() {
   const location = useLocation();
-  const session = getSession();
-  const [properties, setProperties] = useState(() =>
-    getSavedProperties().filter((property) => property.owner.id === session?.email),
-  );
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const activeCount = properties.filter((property) => property.status === 'active').length;
   const pendingCount = properties.filter((property) => property.status === 'pending').length;
   const notice = (location.state as { notice?: string } | null)?.notice;
 
-  function changeAvailability(property: Property) {
-    const nextStatus: PropertyStatus = property.status === 'active' ? 'unavailable' : 'pending';
-    if (!updateSavedPropertyStatus(property.id, nextStatus)) return;
-    setProperties((current) => current.map((item) =>
-      item.id === property.id
-        ? { ...item, status: nextStatus, rejectionReason: undefined, isVerified: false }
-        : item,
-    ));
+  useEffect(() => {
+    let active = true;
+    getMyProperties({ limit: 100 })
+      .then((response) => {
+        if (!active) return;
+        setProperties(response.data);
+        setLoadError('');
+      })
+      .catch(() => {
+        if (!active) return;
+        setProperties([]);
+        setLoadError('تعذر تحميل إعلاناتك. تأكد من تشغيل الباك إند وحاول مرة ثانية.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function changeAvailability(property: Property) {
+    const nextStatus = property.status === 'active' ? 'unavailable' : 'active';
+    try {
+      const updated = await setPropertyAvailability(property.id, nextStatus);
+      setProperties((current) => current.map((item) =>
+        item.id === property.id ? { ...item, ...updated } : item,
+      ));
+    } catch {
+      setLoadError('تعذر تحديث حالة الإعلان. حاول مرة ثانية.');
+    }
   }
 
   return (
@@ -64,7 +89,11 @@ export default function OwnerDashboard() {
           <StatCard label="قيد التحقق" value={pendingCount} icon={<Clock3 size={20} />} />
         </div>
 
-        {properties.length === 0 ? (
+        {loadError && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-sm font-bold text-red-800">{loadError}</p>}
+
+        {loading ? (
+          <p className="py-16 text-center text-muted">جارٍ تحميل إعلاناتك…</p>
+        ) : properties.length === 0 ? (
           <div className="rounded-2xl border border-border bg-surface px-6 py-14 text-center">
             <h2 className="text-xl font-bold text-text">ما عندك إعلانات لسا</h2>
             <p className="mt-2 text-muted">أضف أول عقار وبتقدر تتابع مراجعته من هون.</p>
