@@ -1,3 +1,4 @@
+import './hero-window.css';
 import { homeImage } from '../../../utils/homeImage';
 import { ArrowDownLeft } from 'lucide-react';
 import HeroSearchBar from './HeroSearchBar';

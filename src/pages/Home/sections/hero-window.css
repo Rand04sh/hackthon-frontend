@@ -1,0 +1,79 @@
+.hero-stage .window-frame {
+  --window-inset: clamp(5px, 1vw, 12px);
+  width: min(100%, 34vw, 460px, 66svh);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+  border: clamp(8px, 1.12vw, 15px) solid #72472f;
+  border-radius: .18rem;
+  background: linear-gradient(135deg, #c2936d, #9b6646 27%, #72452f 72%, #9c6948);
+  box-shadow: inset 0 0 0 2px #edc59990, 0 18px 40px #34201745;
+}
+
+.hero-stage .window-sky {
+  inset: var(--window-inset);
+  border-radius: 1px;
+}
+
+.hero-stage .hero-window-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+}
+
+.hero-stage .window-sky::before {
+  background: linear-gradient(120deg, #fff5e025, transparent 40%);
+  box-shadow: inset 0 0 0 2px #492b2280, inset 0 0 12px #35201870;
+}
+
+.hero-stage .shutter {
+  top: var(--window-inset);
+  bottom: var(--window-inset);
+  width: calc(50% - var(--window-inset));
+  border-radius: 1px;
+  background:
+    repeating-linear-gradient(92deg, #4a250f30 0 1px, transparent 2px 9px),
+    linear-gradient(100deg, #70452f, #a97550 45%, #74472f);
+}
+
+.hero-stage .shutter--left { left: var(--window-inset); }
+.hero-stage .shutter--right { right: var(--window-inset); }
+
+.hero-stage .window-sill {
+  left: -5%;
+  right: -5%;
+  height: clamp(8px, 1.2vw, 16px);
+  bottom: -17px;
+  background: linear-gradient(#cf9f72, #a4704d 35%, #70452e 45%, #4e2d21);
+}
+
+@media (max-width: 900px) {
+  .hero-stage .hero-visual { height: auto; min-height: 0; padding: 0; justify-content: center; }
+  .hero-stage .window-frame { width: min(100%, 60vw, 380px, 54svh); }
+}
+
+.hero-stage {
+  isolation: isolate;
+}
+
+.hero-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(to left, var(--color-bg) 10%, transparent 85%),
+    url('../../../assets/home/city-coast.jpg') center 48% / cover;
+  opacity: .22;
+}
+
+.hero-stage .window-sky {
+  background: transparent;
+}
+
+.hero-stage .hero-bottom {
+  position: relative;
+}
