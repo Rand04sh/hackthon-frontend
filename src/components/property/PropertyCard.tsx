@@ -5,7 +5,6 @@ import {
   Bath,
   Maximize,
   Sun,
-  Droplets,
   Sofa,
   ShieldCheck,
   Clock3,
@@ -87,7 +86,7 @@ export default function PropertyCard({
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
         <span className="absolute right-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-primary shadow-sm">
-          {property.listingType === 'rent' ? 'للإيجار' : 'للبيع'}
+          للإيجار
         </span>
 
         {property.isVerified && (
@@ -181,13 +180,6 @@ export default function PropertyCard({
             </span>
           )}
 
-          {property.features.waterWell && (
-            <span className="flex items-center gap-1 rounded-lg bg-background px-2.5 py-1 text-xs text-muted">
-              <Droplets size={14} className="text-secondary" />
-              بئر ماء
-            </span>
-          )}
-
           {property.features.furnished && (
             <span className="flex items-center gap-1 rounded-lg bg-background px-2.5 py-1 text-xs text-muted">
               <Sofa size={14} className="text-secondary" />
@@ -207,15 +199,13 @@ export default function PropertyCard({
               </span>
 
               <span className="text-sm">
-                {property.currency === 'USD' ? 'USD' : 'ل.س'}
+                ل.س
               </span>
 
             </div>
 
             <span className="text-xs text-muted">
-              {property.listingType === 'rent'
-                ? 'شهرياً'
-                : 'السعر الإجمالي'}
+              شهرياً
             </span>
 
           </div>

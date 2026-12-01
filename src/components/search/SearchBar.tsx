@@ -2,7 +2,6 @@ import {
   Search,
   SlidersHorizontal,
   House,
-  KeyRound,
   LayoutGrid,
   GraduationCap,
 } from 'lucide-react';
@@ -25,7 +24,6 @@ interface SearchBarProps {
 const listingOptions = [
   { value: 'all', label: 'الكل', icon: LayoutGrid },
   { value: 'rent', label: 'إيجار', icon: House },
-  { value: 'sale', label: 'شراء', icon: KeyRound },
 ] as const;
 
 const propertyOptions = [
@@ -47,7 +45,7 @@ export default function SearchBar({
     <section className="space-y-5">
       <div className="space-y-3 rounded-2xl border border-border bg-surface p-4 shadow-sm">
 
-        <div className="grid grid-cols-3 gap-2 rounded-xl bg-background p-1.5">
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-background p-1.5">
           {listingOptions.map(({ value, label, icon: Icon }) => (
             <button
               key={value}

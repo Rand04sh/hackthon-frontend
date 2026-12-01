@@ -6,7 +6,6 @@ import {
   BedDouble,
   Maximize,
   Sun,
-  Droplets,
   Sofa,
   ArrowUpDown,
   GraduationCap,
@@ -32,7 +31,6 @@ interface FilterPanelProps {
 
 const featureOptions = [
   { key: 'solarPower', label: 'طاقة شمسية', icon: Sun },
-  { key: 'waterWell', label: 'بئر ماء', icon: Droplets },
   { key: 'furnished', label: 'مفروش', icon: Sofa },
   { key: 'elevator', label: 'مصعد', icon: ArrowUpDown },
   { key: 'nearUniversity', label: 'قريب من الجامعة', icon: GraduationCap },

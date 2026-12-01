@@ -2,7 +2,7 @@ export const latakiaCenter: [latitude: number, longitude: number] = [35.531, 35.
 
 export type PropertyType = 'student' | 'family';
 
-export type ListingType = 'rent' | 'sale';
+export type ListingType = 'rent';
 
 export type PropertyStatus =
   | 'active'
@@ -11,11 +11,10 @@ export type PropertyStatus =
   | 'expired'
   | 'unavailable';
 
-export type Currency = 'SYP' | 'USD';
+export type Currency = 'SYP';
 
 export interface PropertyFeatures {
   solarPower: boolean;
-  waterWell: boolean;
   furnished: boolean;
   elevator: boolean;
   nearUniversity: boolean;
@@ -60,6 +59,7 @@ export interface Property {
   status: PropertyStatus;
   rejectionReason?: string;
   isVerified: boolean;
+  verificationStatus?: 'unsubmitted' | 'pending' | 'approved' | 'rejected';
 
   createdAt: string;
   updatedAt: string;

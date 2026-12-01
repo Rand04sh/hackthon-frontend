@@ -64,7 +64,7 @@ export default function SavedSearchesPage() {
                 <div>
                   <h2 className="font-bold text-text">{search.name}</h2>
                   <p className="mt-1 text-sm text-muted">
-                    {[search.query, search.filters.neighborhood !== 'all' ? search.filters.neighborhood : '', search.listingType !== 'all' ? (search.listingType === 'rent' ? 'إيجار' : 'شراء') : ''].filter(Boolean).join(' · ') || 'كل العقارات'}
+                    {[search.query, search.filters.neighborhood !== 'all' ? search.filters.neighborhood : '', search.listingType !== 'all' ? 'إيجار' : ''].filter(Boolean).join(' · ') || 'كل العقارات'}
                   </p>
                   <time className="mt-1 block text-xs text-muted" dateTime={search.createdAt}>{new Date(search.createdAt).toLocaleDateString('ar-SY')}</time>
                 </div>

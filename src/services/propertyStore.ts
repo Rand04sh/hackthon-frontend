@@ -244,6 +244,13 @@ export async function updateProperty(
   });
 }
 
+/** Soft-deletes the caller's own property (owner) or any property (admin). */
+export async function deleteProperty(id: string): Promise<{ deleted: boolean }> {
+  return apiRequest<{ deleted: boolean }>(`/properties/${id}`, {
+    method: 'DELETE',
+  });
+}
+
 export async function setPropertyAvailability(
   id: string,
   status: 'active' | 'unavailable',

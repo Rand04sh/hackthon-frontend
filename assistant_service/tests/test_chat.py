@@ -24,6 +24,35 @@ def test_chat_rejects_unbounded_or_blank_input():
     assert long_response.status_code == 422
 
 
+def test_chat_rejects_non_mvp_property_context_values():
+    base_property = {
+        "title": "شقة عائلية",
+        "description": "",
+        "listing_type": "rent",
+        "property_type": "family",
+        "city": "اللاذقية",
+        "neighborhood": "الدعتور",
+        "price": 1500000,
+        "currency": "SYP",
+        "area": 120,
+        "bedrooms": 3,
+        "bathrooms": 2,
+        "floor": 2,
+        "features": [],
+        "is_verified": True,
+    }
+
+    for override in ({"listing_type": "sale"}, {"currency": "USD"}):
+        response = client.post(
+            "/chat",
+            json={
+                "message": "شو في بيوت؟",
+                "properties": [{**base_property, **override}],
+            },
+        )
+        assert response.status_code == 422
+
+
 def test_chat_rejects_system_role_in_history():
     response = client.post(
         "/chat",

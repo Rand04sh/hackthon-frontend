@@ -27,7 +27,6 @@ const amenities = ['شرفة', 'مصعد', 'موقف سيارة', 'مفروش', 
 export default function AddPropertyPage() {
   const navigate = useNavigate();
   const { theme } = useTheme();
-  const [offerType, setOfferType] = useState('');
   const [photos, setPhotos] = useState<Array<SelectedPhoto | null>>(() => Array(photoSlots.length).fill(null));
   const [location, setLocation] = useState<PropertyLocation | null>(null);
   const [notice, setNotice] = useState('');
@@ -68,12 +67,10 @@ export default function AddPropertyPage() {
     }
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const offerTypeValue = String(formData.get('transactionType') ?? 'rent');
     const propertyTypeValue = String(formData.get('propertyType') ?? 'family');
     const amenitiesValues = formData.getAll('amenities').map(String);
     const features: PropertyFeatures = {
       solarPower: amenitiesValues.includes('طاقة شمسية'),
-      waterWell: false,
       furnished: amenitiesValues.includes('مفروش'),
       elevator: amenitiesValues.includes('مصعد'),
       nearUniversity: amenitiesValues.includes('قريب من الجامعة'),
@@ -91,16 +88,25 @@ export default function AddPropertyPage() {
     append('title', formData.get('title'));
     append('description', formData.get('description'));
     append('propertyType', propertyTypeValue === 'student' ? 'student' : 'family');
-    append('listingType', offerTypeValue === 'sale' ? 'sale' : 'rent');
+    append('listingType', 'rent');
     append('neighborhood', formData.get('region'));
     append('address', formData.get('address'));
     append('availableFrom', formData.get('availableFrom'));
     append('price', formData.get('price'));
-    append('currency', String(formData.get('currency')) === 'USD' ? 'USD' : 'SYP');
+    append('currency', 'SYP');
     append('pricePeriod', formData.get('pricePeriod'));
     append('bedrooms', formData.get('bedrooms'));
     append('bathrooms', formData.get('bathrooms'));
-    append('floor', Number(String(formData.get('floor') ?? '0').replace(/\D/g, '') || 0));
+    append('area', formData.get('area'));
+    const floorRaw = String(formData.get('floor') ?? '').trim();
+    if (floorRaw !== '') {
+      const floorValue = Number(floorRaw);
+      if (!Number.isInteger(floorValue) || floorValue < -10 || floorValue > 300) {
+        setNotice('أدخل الطابق كرقم صحيح بين -10 و300.');
+        return;
+      }
+      append('floor', floorValue);
+    }
     append('ownerPhone', formData.get('phone'));
     append('latitude', location[0]);
     append('longitude', location[1]);
@@ -191,16 +197,7 @@ export default function AddPropertyPage() {
               </label>
               <label className="property-field">
                 <span>نوع العرض</span>
-                <select
-                  name="transactionType"
-                  value={offerType}
-                  onChange={(event) => setOfferType(event.currentTarget.value)}
-                  required
-                >
-                  <option value="" disabled>إيجار أم بيع؟</option>
-                  <option value="rent">للإيجار</option>
-                  <option value="sale">للبيع</option>
-                </select>
+                <input type="text" value="للإيجار" disabled readOnly />
               </label>
               <label className="property-field">
                 <span>المنطقة</span>
@@ -234,26 +231,20 @@ export default function AddPropertyPage() {
             </div>
             <div className="property-fields">
               <label className="property-field">
-                <span>السعر{offerType === 'rent' ? ' الشهري' : offerType === 'sale' ? ' الكامل' : ''}</span>
+                <span>السعر الشهري</span>
                 <input name="price" type="number" min="1" inputMode="decimal" placeholder="أدخل السعر" required />
               </label>
               <label className="property-field">
                 <span>العملة</span>
-                <select name="currency" defaultValue="USD">
-                  <option value="USD">دولار أمريكي (USD)</option>
-                  <option value="SYP">ليرة سورية (SYP)</option>
+                <input type="text" value="ليرة سورية (SYP)" disabled readOnly />
+              </label>
+              <label className="property-field">
+                <span>فترة الإيجار</span>
+                <select name="pricePeriod" defaultValue="monthly">
+                  <option value="monthly">شهري</option>
+                  <option value="yearly">سنوي</option>
                 </select>
               </label>
-              {offerType === 'rent' && (
-                <label className="property-field">
-                  <span>فترة الإيجار</span>
-                  <select name="pricePeriod" defaultValue="monthly">
-                    <option value="monthly">شهري</option>
-                    <option value="yearly">سنوي</option>
-                  </select>
-                </label>
-              )}
-              {offerType === 'sale' && <input type="hidden" name="pricePeriod" value="total" />}
               <label className="property-field">
                 <span>عدد غرف النوم</span>
                 <input name="bedrooms" type="number" min="0" inputMode="numeric" defaultValue="1" required />
@@ -263,8 +254,8 @@ export default function AddPropertyPage() {
                 <input name="bathrooms" type="number" min="0" inputMode="numeric" defaultValue="1" required />
               </label>
               <label className="property-field">
-                <span>الطابق</span>
-                <input name="floor" type="text" placeholder="مثال: الثاني أو أرضي" />
+                <span>الطابق (اختياري)</span>
+                <input name="floor" type="number" min="-10" max="300" step="1" placeholder="مثال: 2" />
               </label>
             </div>
           </section>

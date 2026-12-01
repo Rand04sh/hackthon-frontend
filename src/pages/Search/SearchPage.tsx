@@ -41,7 +41,7 @@ export default function SearchPage() {
 
   const [listingType, setListingType] = useState<ListingType | 'all'>(() => {
     const value = searchParams.get('listingType');
-    return value === 'rent' || value === 'sale' ? value : 'all';
+    return value === 'rent' ? value : 'all';
   });
 
   const [propertyType, setPropertyType] = useState<PropertyType | 'all'>(() => {
@@ -54,7 +54,7 @@ export default function SearchPage() {
   const [filters, setFilters] = useState<PropertyFilters>(() => {
     const neighborhood = searchParams.get('neighborhood');
     const featureKeys: PropertyFilters['features'] = [
-      'solarPower', 'waterWell', 'furnished', 'elevator',
+      'solarPower', 'furnished', 'elevator',
       'nearUniversity', 'nearTransportation', 'internet',
     ];
     return {

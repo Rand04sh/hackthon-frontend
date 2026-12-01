@@ -53,12 +53,11 @@ export default function HeroSearchBar() {
           value={listingType}
           onChange={(event) => {
             const value = event.target.value;
-            setListingType(value === 'rent' || value === 'sale' ? value : 'all');
+            setListingType(value === 'rent' ? value : 'all');
           }}
         >
-          <option value="all">إيجار أو بيع</option>
+          <option value="all">كل الإعلانات</option>
           <option value="rent">إيجار</option>
-          <option value="sale">بيع</option>
         </select>
         <ChevronDown size={16} />
       </label>

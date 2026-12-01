@@ -51,7 +51,7 @@ export default function SmartSearchAssistant() {
           <p className="mt-1 text-xs leading-5 text-muted sm:text-sm">
             {propertyCount > 0
               ? `بساعدك حسب ${formatAssistantPropertyCount(propertyCount)}، وبجاوبك على أسئلة السكن كمان.`
-              : 'اسأل عن السكن أو الإيجار أو الشراء، واحكي معي بطريقتك.'}
+              : 'اسأل عن السكن أو الإيجار، واحكي معي بطريقتك.'}
           </p>
         </div>
         <div className="ms-auto flex w-full items-center justify-between gap-2 sm:w-auto">

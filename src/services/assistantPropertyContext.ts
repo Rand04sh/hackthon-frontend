@@ -6,7 +6,6 @@ const MAX_ASSISTANT_PROPERTIES = 20;
 
 const featureLabels: Array<[keyof Property['features'], string]> = [
   ['solarPower', 'طاقة شمسية'],
-  ['waterWell', 'بئر مياه'],
   ['furnished', 'مفروش'],
   ['elevator', 'مصعد'],
   ['nearUniversity', 'قريب من الجامعة'],

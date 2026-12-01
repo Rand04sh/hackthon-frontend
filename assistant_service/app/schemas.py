@@ -22,12 +22,12 @@ class AssistantPropertyContext(BaseModel):
 
     title: str = Field(min_length=1, max_length=160)
     description: str = Field(default="", max_length=500)
-    listing_type: Literal["rent", "sale"]
+    listing_type: Literal["rent"]
     property_type: Literal["student", "family"]
     city: str = Field(min_length=1, max_length=80)
     neighborhood: str = Field(min_length=1, max_length=80)
     price: float = Field(gt=0, le=1_000_000_000_000)
-    currency: Literal["SYP", "USD"]
+    currency: Literal["SYP"]
     area: float = Field(gt=0, le=100_000)
     bedrooms: int = Field(ge=0, le=100)
     bathrooms: int = Field(ge=0, le=100)

@@ -76,6 +76,18 @@ export default function EditPropertyPage() {
       setNotice('تأكد من العنوان والوصف (20 حرفاً على الأقل) والسعر الصحيح.');
       return;
     }
+    const areaRaw = String(data.get('area') ?? '').trim();
+    const area = areaRaw === '' ? undefined : Number(areaRaw);
+    if (area !== undefined && (!Number.isFinite(area) || area < 0)) {
+      setNotice('أدخل مساحة صحيحة بالمتر المربع.');
+      return;
+    }
+    const floorRaw = String(data.get('floor') ?? '').trim();
+    const floor = floorRaw === '' ? undefined : Number(floorRaw);
+    if (floor !== undefined && (!Number.isInteger(floor) || floor < -10 || floor > 300)) {
+      setNotice('أدخل الطابق كرقم صحيح بين -10 و300.');
+      return;
+    }
 
     setSaving(true);
     setNotice('');
@@ -84,7 +96,9 @@ export default function EditPropertyPage() {
         title,
         description,
         price,
-        currency: String(data.get('currency')) === 'USD' ? 'USD' : 'SYP',
+        currency: 'SYP',
+        area,
+        floor,
       });
     } catch (error) {
       setNotice(error instanceof Error && error.message ? error.message : 'تعذر حفظ التعديلات. حاول مرة ثانية.');
@@ -92,7 +106,7 @@ export default function EditPropertyPage() {
       return;
     }
     setSaving(false);
-    navigate('/my-properties', { state: { notice: 'تم حفظ التعديلات وإرسال الإعلان للمراجعة من جديد.' } });
+    navigate('/my-properties', { state: { notice: 'تم حفظ التعديلات على إعلانك.' } });
   }
 
   return (
@@ -102,7 +116,7 @@ export default function EditPropertyPage() {
         <section className="rounded-2xl border border-border bg-surface p-5 sm:p-8">
           <p className="text-sm font-bold text-primary">تعديل الإعلان</p>
           <h1 className="mt-1 text-2xl font-extrabold text-text">{property.title}</h1>
-          <p className="mt-2 text-sm text-muted">بعد تعديل الإعلان، سيرجع قيد التحقق قبل نشر التغييرات.</p>
+          <p className="mt-2 text-sm text-muted">تبقى حالة نشر الإعلان كما هي بعد حفظ التعديلات.</p>
           <form onSubmit={handleSubmit} className="mt-6 space-y-5">
             <label className="block">
               <span className="mb-2 block text-sm font-bold text-text">عنوان الإعلان</span>
@@ -114,10 +128,15 @@ export default function EditPropertyPage() {
             </label>
             <label className="block">
               <span className="mb-2 block text-sm font-bold text-text">العملة</span>
-              <select name="currency" defaultValue={property.currency} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-text outline-none focus:border-primary">
-                <option value="SYP">ليرة سورية (SYP)</option>
-                <option value="USD">دولار أمريكي (USD)</option>
-              </select>
+              <input type="text" value="ليرة سورية (SYP)" disabled readOnly className="w-full rounded-xl border border-border bg-background px-4 py-3 text-text outline-none" />
+            </label>
+            <label className="block">
+              <span className="mb-2 block text-sm font-bold text-text">المساحة (م²)</span>
+              <input name="area" type="number" min="0" step="0.01" defaultValue={property.area ?? ''} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-text outline-none focus:border-primary" />
+            </label>
+            <label className="block">
+              <span className="mb-2 block text-sm font-bold text-text">الطابق (اختياري)</span>
+              <input name="floor" type="number" min="-10" max="300" step="1" defaultValue={property.floor ?? ''} className="w-full rounded-xl border border-border bg-background px-4 py-3 text-text outline-none focus:border-primary" />
             </label>
             <label className="block">
               <span className="mb-2 block text-sm font-bold text-text">وصف العقار</span>
@@ -125,7 +144,7 @@ export default function EditPropertyPage() {
             </label>
             {notice && <p role="alert" className="text-sm text-red-700">{notice}</p>}
             <div className="flex flex-wrap gap-3">
-              <button type="submit" disabled={saving} className="rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-primary-hover disabled:opacity-60">{saving ? 'جارٍ الحفظ…' : 'حفظ وإرسال للمراجعة'}</button>
+              <button type="submit" disabled={saving} className="rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-primary-hover disabled:opacity-60">{saving ? 'جارٍ الحفظ…' : 'حفظ التعديلات'}</button>
               <Link to="/my-properties" className="rounded-xl border border-border px-5 py-3 font-bold text-text">إلغاء</Link>
             </div>
           </form>

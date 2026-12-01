@@ -9,7 +9,7 @@ interface HomePropertyCardProps {
 
 export default function HomePropertyCard({ property, index }: HomePropertyCardProps) {
   const propertyKind = property.propertyType === 'student' ? 'سكن طلابي' : 'سكن عائلي';
-  const purpose = property.listingType === 'rent' ? 'إيجار' : 'بيع';
+  const purpose = 'إيجار';
   const formattedPrice = new Intl.NumberFormat('en-US').format(property.price);
 
   return (
@@ -33,7 +33,7 @@ export default function HomePropertyCard({ property, index }: HomePropertyCardPr
       <div className="property-meta">
         <span><BedDouble size={16} />{property.bedrooms} غرف</span>
         <span><Ruler size={16} />{property.area} م²</span>
-        <span>{property.listingType === 'rent' ? 'شهرياً' : 'السعر الإجمالي'}</span>
+        <span>شهرياً</span>
       </div>
     </article>
   );

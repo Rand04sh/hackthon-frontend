@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { Building2, CircleCheck, Clock3, Plus, Pencil, Pause, RotateCcw } from 'lucide-react';
+import { Building2, CircleCheck, Clock3, Plus, Pencil, Pause, RotateCcw, Trash2 } from 'lucide-react';
 import InnerPageHeader from '../../components/layout/InnerPageHeader';
 import {
+  deleteProperty,
   getMyProperties,
   setPropertyAvailability,
 } from '../../services/propertyStore';
@@ -25,11 +26,19 @@ const statusStyles: Record<PropertyStatus, string> = {
   unavailable: 'bg-gray-100 text-gray-700',
 };
 
+const verificationLabels: Record<string, string> = {
+  unsubmitted: 'إثبات الملكية: لم يُرفع بعد',
+  pending: 'إثبات الملكية: قيد المراجعة',
+  approved: 'إثبات الملكية: موثّق',
+  rejected: 'إثبات الملكية: مرفوض',
+};
+
 export default function OwnerDashboard() {
   const location = useLocation();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const activeCount = properties.filter((property) => property.status === 'active').length;
   const pendingCount = properties.filter((property) => property.status === 'pending').length;
   const notice = (location.state as { notice?: string } | null)?.notice;
@@ -64,6 +73,24 @@ export default function OwnerDashboard() {
       ));
     } catch {
       setLoadError('تعذر تحديث حالة الإعلان. حاول مرة ثانية.');
+    }
+  }
+
+  async function removeProperty(property: Property) {
+    if (deletingId) return;
+    const confirmed = window.confirm(
+      `هل أنت متأكد من حذف الإعلان "${property.title}"؟ لا يمكن التراجع عن هذا الإجراء.`,
+    );
+    if (!confirmed) return;
+    setDeletingId(property.id);
+    setLoadError('');
+    try {
+      await deleteProperty(property.id);
+      setProperties((current) => current.filter((item) => item.id !== property.id));
+    } catch {
+      setLoadError('تعذر حذف الإعلان. حاول مرة ثانية.');
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -113,9 +140,16 @@ export default function OwnerDashboard() {
                         <Link to={`/properties/${property.id}`} className="text-lg font-bold text-text hover:text-primary">{property.title}</Link>
                         <p className="mt-1 text-sm text-muted">{property.neighborhood} · {property.city}</p>
                       </div>
-                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusStyles[property.status]}`}>
-                        {statusLabels[property.status]}
-                      </span>
+                      <div>
+                        <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusStyles[property.status]}`}>
+                          {statusLabels[property.status]}
+                        </span>
+                        {property.verificationStatus && (
+                          <p className="mt-1 text-xs text-muted">
+                            {verificationLabels[property.verificationStatus]}
+                          </p>
+                        )}
+                      </div>
                     </div>
                     {property.status === 'rejected' && property.rejectionReason && (
                       <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">
@@ -123,7 +157,7 @@ export default function OwnerDashboard() {
                       </p>
                     )}
                     {property.status === 'pending' && (
-                      <p className="mt-3 text-sm text-muted">الإعلان غير ظاهر للباحثين حتى تنتهي مراجعته.</p>
+                      <p className="mt-3 text-sm text-muted">هذا الإعلان قديم وما زال بانتظار المراجعة.</p>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -134,9 +168,13 @@ export default function OwnerDashboard() {
                     {(property.status === 'active' || property.status === 'unavailable') && (
                       <button type="button" onClick={() => changeAvailability(property)} className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-text hover:border-primary">
                         {property.status === 'active' ? <Pause size={16} /> : <RotateCcw size={16} />}
-                        {property.status === 'active' ? 'إيقاف مؤقت' : 'إعادة الإرسال للمراجعة'}
+                        {property.status === 'active' ? 'إيقاف مؤقت' : 'إعادة النشر'}
                       </button>
                     )}
+                    <button type="button" onClick={() => removeProperty(property)} disabled={deletingId === property.id}
+                      className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700 hover:border-red-400 disabled:opacity-60">
+                      <Trash2 size={16} /> {deletingId === property.id ? 'عم يتم الحذف…' : 'حذف الإعلان'}
+                    </button>
                   </div>
                 </div>
               </article>

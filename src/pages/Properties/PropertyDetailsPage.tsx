@@ -96,11 +96,11 @@ export default function PropertyDetailsPage() {
             <img src={property.images[0]} alt={property.title} className="photo-corners h-72 w-full object-cover sm:h-96 lg:h-full" />
             <div className="p-6 sm:p-8">
               <span className="mb-3 inline-block rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">
-                {property.listingType === 'rent' ? 'للإيجار' : 'للبيع'}
+                للإيجار
               </span>
               <h1 className="text-3xl font-extrabold text-text">{property.title}</h1>
               {property.status === 'pending' && (
-                <p className="mt-3 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-800">قيد التحقق — الإعلان غير منشور بانتظار مراجعة الإدارة</p>
+                <p className="mt-3 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-800">قيد المراجعة — إعلان قديم بانتظار إكمال مراجعة الإدارة</p>
               )}
               {property.status === 'rejected' && property.rejectionReason && (
                 <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800"><strong>سبب الرفض:</strong> {property.rejectionReason}</p>
@@ -117,13 +117,16 @@ export default function PropertyDetailsPage() {
                   {features.map(({ label }) => <li key={label} className="rounded-lg bg-background px-3 py-1 text-sm">{label}</li>)}
                 </ul>
               )}
-              <div className="mt-6 grid grid-cols-3 gap-3 rounded-xl bg-background p-4 text-center">
+              <div className="mt-6 grid grid-cols-2 gap-3 rounded-xl bg-background p-4 text-center sm:grid-cols-4">
                 <div><strong>{property.bedrooms}</strong><p className="text-xs text-muted">غرف نوم</p></div>
                 <div><strong>{property.bathrooms}</strong><p className="text-xs text-muted">حمامات</p></div>
                 <div><strong>{property.area}</strong><p className="text-xs text-muted">م²</p></div>
+                {property.floor != null && (
+                  <div><strong>{property.floor}</strong><p className="text-xs text-muted">الطابق</p></div>
+                )}
               </div>
               <div className="mt-6 border-t border-border pt-5">
-                <strong className="text-2xl text-primary" dir="ltr">{property.price.toLocaleString('en-US')} {property.currency === 'USD' ? 'USD' : 'ل.س'}</strong>
+                <strong className="text-2xl text-primary" dir="ltr">{property.price.toLocaleString('en-US')} ل.س</strong>
                 <p className="mt-3 font-bold text-text">صاحب الإعلان: {property.owner.name}</p>
                 <a href={`tel:${property.owner.phone}`} className="mt-3 inline-flex rounded-xl bg-primary px-5 py-3 font-bold text-white">
                   اتصل بصاحب الإعلان · {property.owner.phone || 'غير متوفر'}
@@ -144,7 +147,7 @@ export default function PropertyDetailsPage() {
         </section>
 
         {(session?.role === 'admin' || (session?.role === 'owner' && property.owner.id === session.id)) && (
-          <OwnershipDocuments key={property.id} propertyId={property.id} canUpload={session.role === 'owner'} />
+          <OwnershipDocuments key={property.id} propertyId={property.id} canUpload={session.role === 'owner'} isAdmin={session.role === 'admin'} verificationStatus={property.verificationStatus} />
         )}
 
         <div className="mt-6 grid gap-5">

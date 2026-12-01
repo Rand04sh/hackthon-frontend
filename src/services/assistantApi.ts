@@ -8,12 +8,12 @@ export interface AssistantMessage {
 export interface AssistantPropertyContext {
   title: string;
   description: string;
-  listing_type: 'rent' | 'sale';
+  listing_type: 'rent';
   property_type: 'student' | 'family';
   city: string;
   neighborhood: string;
   price: number;
-  currency: 'SYP' | 'USD';
+  currency: 'SYP';
   area: number;
   bedrooms: number;
   bathrooms: number;

@@ -7,7 +7,7 @@ export interface OwnershipDocumentInfo {
   url: string;
 }
 
-/** Lists the ownership-proof documents for a property (owner or admin). */
+/** Lists the ownership-proof documents for a property (admin only). */
 export function listOwnershipDocuments(
   propertyId: string,
 ): Promise<OwnershipDocumentInfo[]> {

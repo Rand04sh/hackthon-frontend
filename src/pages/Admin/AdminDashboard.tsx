@@ -60,7 +60,9 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [accounts, setAccounts] = useState<LocalAccount[]>([]);
   const pendingProperties = properties.filter(
-    (property) => property.status === 'pending',
+    (property) =>
+      property.verificationStatus === 'pending' ||
+      property.status === 'pending',
   );
 
   useEffect(() => {
@@ -96,7 +98,7 @@ export default function AdminDashboard() {
     try {
       const updated = await approvePropertyVerification(id);
       refreshProperty(id, updated);
-      setNotice('تمت الموافقة ونشر الإعلان.');
+      setNotice('تم توثيق ملكية الإعلان.');
     } catch {
       setNotice('تعذر اعتماد الإعلان. حاول مرة ثانية.');
     }
@@ -111,7 +113,7 @@ export default function AdminDashboard() {
       const updated = await rejectPropertyVerification(id, reason.trim());
       refreshProperty(id, updated);
       setRejectingPropertyId(null);
-      setNotice('تم رفض الإعلان وإرسال السبب لصاحبه.');
+      setNotice('تم رفض توثيق الملكية وإرسال السبب لصاحبه.');
     } catch {
       setNotice('تعذر رفض الإعلان. حاول مرة ثانية.');
     }
@@ -353,10 +355,10 @@ export default function AdminDashboard() {
             <section className="space-y-5">
               <div>
                 <h2 className="text-2xl font-extrabold text-primary">
-                  إعلانات بانتظار التحقق
+                  إعلانات بانتظار توثيق الملكية
                 </h2>
                 <p className="mt-2 text-sm text-muted">
-                  راجع تفاصيل الإعلان، تواصل مع صاحبه، ثم وافق على نشره.
+                  راجع وثائق إثبات الملكية، وتحقق من الهوية، ثم وافق على التوثيق. نشر الإعلان لا يتوقف على هذه الموافقة.
                 </p>
               </div>
               {pendingProperties.length === 0 ? (
@@ -394,14 +396,14 @@ export default function AdminDashboard() {
                             onClick={() => approveProperty(property.id)}
                             className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white"
                           >
-                            تم التواصل والموافقة على النشر
+                            موافقة على توثيق الملكية
                           </button>
                           <button
                             type="button"
                             onClick={() => setRejectingPropertyId(rejectingPropertyId === property.id ? null : property.id)}
                             className="rounded-xl border border-red-300 px-4 py-2.5 text-sm font-bold text-red-700"
                           >
-                            رفض الإعلان
+                            رفض التوثيق
                           </button>
                         </div>
                         {rejectingPropertyId === property.id && (
@@ -414,7 +416,7 @@ export default function AdminDashboard() {
                             className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4"
                           >
                             <label className="block">
-                              <span className="mb-2 block text-sm font-bold text-red-900">سبب رفض الإعلان</span>
+                              <span className="mb-2 block text-sm font-bold text-red-900">سبب رفض توثيق الملكية</span>
                               <textarea name="reason" minLength={5} maxLength={500} required rows={3} className="w-full rounded-lg border border-red-200 bg-white p-3 text-gray-900" placeholder="وضح لصاحب الإعلان ما الذي يحتاج إلى تعديل..." />
                             </label>
                             <button type="submit" className="rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white">تأكيد الرفض وإرسال السبب</button>

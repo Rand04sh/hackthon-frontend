@@ -81,7 +81,7 @@ export default function SignUpPage() {
           <span className="auth-role-icon"><Search size={18} aria-hidden="true" /></span>
           <span className="auth-role-copy">
             <strong>أبحث عن منزل</strong>
-            <small>للإيجار أو الشراء</small>
+            <small>للإيجار</small>
           </span>
         </label>
         <label className={`auth-role-option ${accountType === 'owner' ? 'is-selected' : ''}`}>
