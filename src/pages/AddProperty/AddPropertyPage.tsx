@@ -22,7 +22,7 @@ type SelectedPhoto = {
 
 const regions = ['الزقزقانية', 'الدعتور'];
 const amenities = ['شرفة', 'مصعد', 'موقف سيارة', 'مفروش', 'تدفئة', 'حديقة',
-  'طاقة شمسية', 'مواصلات مؤمّنة', 'قريب من الجامعة'];
+  'طاقة شمسية', 'مواصلات مؤمّنة', 'قريب من الجامعة', 'قريب من المواصلات'];
 
 export default function AddPropertyPage() {
   const navigate = useNavigate();
@@ -74,7 +74,7 @@ export default function AddPropertyPage() {
       furnished: amenitiesValues.includes('مفروش'),
       elevator: amenitiesValues.includes('مصعد'),
       nearUniversity: amenitiesValues.includes('قريب من الجامعة'),
-      nearTransportation: false,
+      nearTransportation: amenitiesValues.includes('قريب من المواصلات'),
       transportProvided: amenitiesValues.includes('مواصلات مؤمّنة'),
       internet: false,
     };
